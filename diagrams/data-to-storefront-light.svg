@@ -7,7 +7,7 @@
     <marker id="arrow-pdp" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8Z" fill="var(--pdp)"/></marker>
     <marker id="arrow-plp" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8Z" fill="var(--plp)"/></marker>
     <style>
-      :root{color-scheme:light;--bg:#fff;--node:#f8f8f8;--tile:#fff;--border:#dadada;--line:#8f8f8f;--text:#292929;--desc:#505050;--muted:#717171;--pdp:#087a45;--plp:#006e9f}
+      :root{color-scheme:light;--bg:#f8f8f8;--node:#f8f8f8;--tile:#fff;--border:#dadada;--line:#8f8f8f;--text:#292929;--desc:#505050;--muted:#717171;--pdp:#087a45;--plp:#006e9f}
             .frame{fill:var(--bg);stroke:var(--border);stroke-width:1}
       .node{fill:var(--node);stroke:var(--border);stroke-width:1}
       .tile{fill:var(--tile);stroke:var(--border);stroke-width:1}
