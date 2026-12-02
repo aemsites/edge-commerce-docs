@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <title>List addresses or orders — Helix Commerce API</title>
-    <meta name="description" content="Lists the customer's addresses (subroute=addresses) or orders (subroute=orders). Listing orders requires orders:read; both require ownership of the email (or an admin). Service tokens listing addresses need customers:read.">
+    <meta name="description" content="Lists the customer's addresses (subroute=addresses) or orders (subroute=orders). Listing orders requires orders:read; both require ownership of the email (or an admin). Service tokens listing addresses need customers:read. When customers list their own orders, the list leaves out payment_cancelled orders and pending, payment_processing or payment_requires_confirmation orders created more than 30 minutes ago. Admins listing another customer and service tokens get every order. Fetching a single order by ID is not filtered.">
     <meta name="template" content="docs"/>
     <meta name="labs" content="Commerce"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -30,7 +30,7 @@
         <p class="endpoint"><span class="http-method http-get">GET</span> <code class="http-path">/{org}/sites/{site}/customers/{email}/{subroute}</code></p>
         <p class="api-base-url"><span class="api-base-url-label">Base URL</span> <code>https://api.adobecommerce.live</code></p>
         <p class="api-base-url"><span class="api-base-url-label">Staging</span> <code>https://api-stage.adobecommerce.live</code></p>
-        <p>Lists the customer's addresses (<code>subroute=addresses</code>) or orders (<code>subroute=orders</code>). Listing orders requires <code>orders:read</code>; both require ownership of the email (or an admin). Service tokens listing addresses need <code>customers:read</code>.</p>
+        <p>Lists the customer's addresses (<code>subroute=addresses</code>) or orders (<code>subroute=orders</code>). Listing orders requires <code>orders:read</code>; both require ownership of the email (or an admin). Service tokens listing addresses need <code>customers:read</code>. When customers list their own orders, the list leaves out <code>payment_cancelled</code> orders and <code>pending</code>, <code>payment_processing</code> or <code>payment_requires_confirmation</code> orders created more than 30 minutes ago. Admins listing another customer and service tokens get every order. Fetching a single order by ID is not filtered.</p>
         <p class="permissions">Required permissions: <code>orders:read</code></p>
         <h2>Path parameters</h2>
         <div class="table">
