@@ -9,8 +9,8 @@ sourceFormat: markdown
 sources:
   helix-commerce-api:
     version: "v2.56.0"
-    lastReviewedCommit: "70951d6"
-    lastContentCommit: "c564649"
+    lastReviewedCommit: "6eb5029"
+    lastContentCommit: "6eb5029"
 ---
 
 # Order journal
@@ -71,6 +71,8 @@ Common fields include:
 | `state` | Order state for state transition events |
 
 Event-specific fields vary. Payment events can include provider, attempt, reason, transaction, or authorization fields. Email events can include recipient, sender, outcome, attempt count, and message identifiers. Provider request entries can include service, method, status, duration, and non-sensitive diagnostic response details.
+
+Payment completion and cancellation entries settled through payment reconciliation can include `source: "reconcile"`.
 
 The `payment_requires_confirmation` event is emitted when a buyer has approved a PayPal payment but capture is deferred to an explicit confirmation step. Its `provider` identifies the PayPal flow, and `attemptId` correlates the entry with the payment attempt and related provider request entries. Redirect flows can also include `paypalOrderId`; express flows can include `method` and `idempotencyKey`.
 

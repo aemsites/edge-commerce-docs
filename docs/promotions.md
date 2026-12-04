@@ -9,8 +9,8 @@ sourceFormat: markdown
 sources:
   helix-commerce-api:
     version: "v2.52.2"
-    lastReviewedCommit: "70951d6"
-    lastContentCommit: "70951d6"
+    lastReviewedCommit: "6eb5029"
+    lastContentCommit: "6eb5029"
   helix-product-pipeline:
     version: "v2.9.1"
     lastReviewedCommit: "893adf9"
@@ -74,7 +74,7 @@ The request body is a `CatalogPriceRules` object with a single `promotions` arra
 | `includedCouponGroups` | string[] | No | Coupon type groups allowed on lines priced by this promotion |
 | `excludedCouponGroups` | string[] | No | Coupon type groups blocked on lines priced by this promotion |
 
-Coupon scope fields are not allowed on conditional promotions. For a non-conditional promotion, scope is decided by the promotion that sets each line's price. Excluded coupon types take precedence over included types, followed by excluded groups and included groups. If an included type or group list is set, types not explicitly included are blocked. Without scope fields, coupons are allowed.
+Coupon scope fields determine whether a coupon may combine with the promotion's price. At checkout, the line's lowest active promotion price remains charged, but a coupon may instead be computed against another active promotion price that allows it or the line's non-promotional price. Excluded coupon types take precedence over included types, followed by excluded groups and included groups. If an included type or group list is set, types not explicitly included are blocked. Without scope fields, coupons are allowed.
 
 Each `CatalogPriceRule` within `rules`:
 
@@ -268,7 +268,7 @@ Cart rules that list a coupon type ID in their `incompatibleTypes` array are aut
 
 ## How promotions apply during the purchase flow
 
-The estimate endpoint applies each discount layer in sequence. First, catalog promotion overrides lower the per-item prices. Second, coupon codes are validated and the best applicable combination is selected, including minimum-order checks against the post-promotion subtotal. Coupon pricing then follows the coupon type: the API either compares the coupon-adjusted regular price with the active sale price, applies the coupon to the sale price, or uses absolute product-list prices. A catalog promotion's coupon scope can exclude a coupon from the lines that promotion prices; when every otherwise eligible line is blocked, the coupon is rejected as not combinable with the promotion. Third, cart rules are evaluated — non-stackable coupon types suppress all rules, and incompatible type declarations remove specific rules. Finally, the remaining qualifying cart rules are applied, and the full discount breakdown is returned to the client. Catalog-promotion savings are already included in the subtotal and are not counted again in the additional discount total.
+The estimate endpoint applies each discount layer in sequence. First, catalog promotion overrides lower the per-item prices. Second, coupon codes are validated and the best applicable combination is selected, including minimum-order checks against the post-promotion subtotal. Coupon pricing then follows the coupon type: the API either compares the coupon-adjusted regular price with the active sale price, applies the coupon to the sale price, or uses absolute product-list prices. When catalog promotions overlap, the cheapest combination wins: a coupon may be computed against another active promotion price that allows it or the line's non-promotional price, and the coupon contributes only savings beyond the line's charged price. A catalog promotion's coupon scope can prevent a coupon from combining with that promotion's price; when every otherwise eligible line is blocked and the coupon saves nothing on another available price, the coupon is rejected as not combinable with the promotion. Third, cart rules are evaluated — non-stackable coupon types suppress all rules, and incompatible type declarations remove specific rules. Finally, the remaining qualifying cart rules are applied, and the full discount breakdown is returned to the client. Catalog-promotion savings are already included in the subtotal and are not counted again in the additional discount total.
 
 ## Next steps
 

@@ -1,7 +1,7 @@
 ---
 title: "Customers and account data"
-description: "How customer profiles, addresses, and customer-scoped orders work in the Edge Commerce API."
-tags: "passwords, access rules, cursor pagination, session cookies, guest order lookup, patch merge semantics"
+description: "How customer profiles, addresses, and customer-scoped order lookup work in the Edge Commerce API."
+tags: "passwords, access rules, cursor pagination, session cookies, guest order lookup, patch merge semantics, abandoned orders"
 daPath: "/customers"
 status: new
 managed: true
@@ -9,8 +9,8 @@ sourceFormat: markdown
 sources:
   helix-commerce-api:
     version: "v2.52.2"
-    lastReviewedCommit: "70951d6"
-    lastContentCommit: "70951d6"
+    lastReviewedCommit: "6eb5029"
+    lastContentCommit: "6eb5029"
 ---
 
 # Customers and account data
@@ -193,7 +193,7 @@ When order creation creates a new customer profile, the stored order includes `c
 
 ### List customer orders
 
-Listing a customer's orders requires `orders:read`, an authenticated token for the same email address, and matching organization/site scope. The response returns up to 1,000 order links for client-side sorting. See [Roles and permissions](/authentication/roles-permissions) for permission details.
+Listing a customer's orders requires `orders:read`, an authenticated token for the same email address, and matching organization/site scope. The response returns up to 1,000 order links for client-side sorting. Customer order history excludes cancelled orders and orders abandoned for more than 30 minutes, including orders still in `payment_processing`. It also excludes `pending` and `payment_requires_confirmation` orders created more than 30 minutes ago. Administrators listing another customer and service tokens receive the full list. This customer-scoped filtering does not necessarily apply to site-wide order listing. See [Roles and permissions](/authentication/roles-permissions) for permission details.
 
 ```bash
 curl "https://api.adobecommerce.live/{org}/sites/{site}/customers/jane@example.com/orders" \
