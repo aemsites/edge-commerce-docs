@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Helix Commerce API",
-    "version": "2.83.1",
+    "version": "2.87.0",
     "description": "Catalog, configuration, orders, and auth API for the Helix Product Bus."
   },
   "servers": [
@@ -2948,7 +2948,7 @@
                       }
                     },
                     "couponStatus": {
-                      "description": "Per-code coupon outcome, present only when a coupon code was submitted. Reports each submitted code as applied, rejected_invalid (failed validation; reason withheld to prevent code enumeration), rejected_not_combinable (valid but not part of the winning stacking combination), or rejected_not_combinable_with_promotion (valid, but every otherwise eligible line is priced by a catalog promotion that blocks this coupon).",
+                      "description": "Per-code coupon outcome, present only when a coupon code was submitted. Reports each submitted code as applied, rejected_invalid (failed validation; reason withheld to prevent code enumeration), rejected_not_combinable (valid but not part of the winning stacking combination), or rejected_not_combinable_with_promotion (valid, but every otherwise eligible line is priced by a catalog promotion that blocks this coupon, and the coupon saves nothing on any other price of those lines).",
                       "type": "array",
                       "items": {
                         "type": "object",
@@ -3137,7 +3137,7 @@
             }
           },
           "422": {
-            "description": "An unauthorized free ($0) item was requested with no matching free-item grant (`details.rule` `unauthorized_free_item`), or a single `couponCode` cannot be applied: `code` is an `ADOBE_COMMERCE_COUPON_*` code such as `ADOBE_COMMERCE_COUPON_EXPIRED`, `ADOBE_COMMERCE_COUPON_PRODUCT_NOT_ELIGIBLE` or `ADOBE_COMMERCE_COUPON_NOT_COMBINABLE_WITH_PROMOTION` (every otherwise eligible line is priced by a catalog promotion that blocks this coupon).",
+            "description": "An unauthorized free ($0) item was requested with no matching free-item grant (`details.rule` `unauthorized_free_item`), or a single `couponCode` cannot be applied: `code` is an `ADOBE_COMMERCE_COUPON_*` code such as `ADOBE_COMMERCE_COUPON_EXPIRED`, `ADOBE_COMMERCE_COUPON_PRODUCT_NOT_ELIGIBLE` or `ADOBE_COMMERCE_COUPON_NOT_COMBINABLE_WITH_PROMOTION` (every otherwise eligible line is priced by a catalog promotion that blocks this coupon, and the coupon saves nothing on any other price of those lines).",
             "content": {
               "application/json": {
                 "schema": {
@@ -4323,7 +4323,7 @@
       "get": {
         "operationId": "listCustomerSubresources",
         "summary": "List addresses or orders",
-        "description": "Lists the customer's addresses (`subroute=addresses`) or orders (`subroute=orders`). Listing orders requires `orders:read`; both require ownership of the email (or an admin). Service tokens listing addresses need `customers:read`.",
+        "description": "Lists the customer's addresses (`subroute=addresses`) or orders (`subroute=orders`). Listing orders requires `orders:read`; both require ownership of the email (or an admin). Service tokens listing addresses need `customers:read`. When customers list their own orders, the list leaves out `payment_cancelled` orders and `pending`, `payment_processing` or `payment_requires_confirmation` orders created more than 30 minutes ago. Admins listing another customer and service tokens get every order. Fetching a single order by ID is not filtered.",
         "parameters": [
           {
             "name": "Authorization",
@@ -4752,7 +4752,7 @@
       "post": {
         "operationId": "createEstimate",
         "summary": "Compute an estimate",
-        "description": "Request shape depends on `estimateType`. All variants accept a partial shipping address and (for price/shipping/order) a cart `items` array and an optional `couponCode`, which may be a single code (string) or an array of up to 5 codes. When multiple codes are sent, the best applicable combination is applied (subject to the site `coupons.maxApplicableCoupons` limit and coupon stacking rules) and the price/order responses include a `couponStatus` array reporting each code as `applied`, `rejected_invalid`, `rejected_not_combinable` or `rejected_not_combinable_with_promotion`. `couponSource` mirrors `couponCode` (a single value or an index-aligned array); `auto` marks a coupon applied by a storefront auto flow (affiliate / ID.me), which is pinned so it is retained over a competing manual coupon. A catalog promotion can block coupons on the lines it prices (see the catalog price rules coupon scope): such lines are left out of the coupon, and a coupon whose otherwise eligible lines are all blocked is rejected with `ADOBE_COMMERCE_COUPON_NOT_COMBINABLE_WITH_PROMOTION` (reported as `rejected_not_combinable_with_promotion` for an array of codes; ignored by the shipping estimate). An optional BCP-47 `locale` (e.g. `fr-CA`) selects the localized shipping-method label column; the base label is used when it is absent or has no matching column. The `simulateDate` query parameter (non-production only) evaluates the price, shipping and order estimates at a simulated time; those responses then include `simulatedAt`. The tax estimate ignores it.",
+        "description": "Request shape depends on `estimateType`. All variants accept a partial shipping address and (for price/shipping/order) a cart `items` array and an optional `couponCode`, which may be a single code (string) or an array of up to 5 codes. When multiple codes are sent, the best applicable combination is applied (subject to the site `coupons.maxApplicableCoupons` limit and coupon stacking rules) and the price/order responses include a `couponStatus` array reporting each code as `applied`, `rejected_invalid`, `rejected_not_combinable` or `rejected_not_combinable_with_promotion`. `couponSource` mirrors `couponCode` (a single value or an index-aligned array); `auto` marks a coupon applied by a storefront auto flow (affiliate / ID.me) and only skips the manual-entry check: it gets no preference over manual coupons, the cheapest combination wins. A catalog promotion can block coupons from combining with its price (see the catalog price rules coupon scope). Lines keep their lowest promotion price; a coupon blocked by it is computed on another price of the line it may combine with (another active promotion, or the price without promotions) and its amount is the savings beyond the charged price, so the cheapest combination wins. A coupon whose otherwise eligible lines are all priced by a blocking promotion and that saves nothing on them is rejected with `ADOBE_COMMERCE_COUPON_NOT_COMBINABLE_WITH_PROMOTION` (reported as `rejected_not_combinable_with_promotion` for an array of codes; ignored by the shipping estimate). An optional BCP-47 `locale` (e.g. `fr-CA`) selects the localized shipping-method label column; the base label is used when it is absent or has no matching column. The `simulateDate` query parameter (non-production only) evaluates the price, shipping and order estimates at a simulated time; those responses then include `simulatedAt`. The tax estimate ignores it.",
         "parameters": [
           {
             "name": "simulateDate",
@@ -4876,7 +4876,7 @@
             }
           },
           "422": {
-            "description": "A single `couponCode` (string) cannot be applied (price and order estimates). `code` tells why, for example `ADOBE_COMMERCE_COUPON_EXPIRED`, `ADOBE_COMMERCE_COUPON_PRODUCT_NOT_ELIGIBLE` (no cart line is in the coupon's scope) or `ADOBE_COMMERCE_COUPON_NOT_COMBINABLE_WITH_PROMOTION` (every otherwise eligible line is priced by a catalog promotion that blocks this coupon). The message is always `coupon not applicable`.",
+            "description": "A single `couponCode` (string) cannot be applied (price and order estimates). `code` tells why, for example `ADOBE_COMMERCE_COUPON_EXPIRED`, `ADOBE_COMMERCE_COUPON_PRODUCT_NOT_ELIGIBLE` (no cart line is in the coupon's scope) or `ADOBE_COMMERCE_COUPON_NOT_COMBINABLE_WITH_PROMOTION` (every otherwise eligible line is priced by a catalog promotion that blocks this coupon, and the coupon saves nothing on any other price of those lines). The message is always `coupon not applicable`.",
             "content": {
               "application/json": {
                 "schema": {
