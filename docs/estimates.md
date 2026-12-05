@@ -1,7 +1,7 @@
 ---
 title: "Estimates and cart totals"
 description: "Choose the right estimate endpoint for tax, shipping, promotions, coupons, and cart totals."
-tags: "estimate tokens, bundles, order preview, stacking, discount allocation, free shipping, conditional tax rules, recaptcha, multiple coupons, coupon status, discount caps, price consistency, error codes, simulated pricing, simulateDate, gift with purchase, coupon promotion scope"
+tags: "estimate tokens, bundles, order preview, stacking, discount allocation, free shipping, conditional tax rules, recaptcha, multiple coupons, coupon status, discount caps, price consistency, simulated pricing, simulateDate, gift with purchase, coupon promotion scope"
 daPath: "/estimates"
 status: new
 managed: true
@@ -9,8 +9,8 @@ sourceFormat: markdown
 sources:
   helix-commerce-api:
     version: "v2.52.2"
-    lastReviewedCommit: "70951d6"
-    lastContentCommit: "70951d6"
+    lastReviewedCommit: "6eb5029"
+    lastContentCommit: "6eb5029"
 ---
 
 # Estimates and cart totals
@@ -96,7 +96,7 @@ The `order` estimate also accepts checkout context used by tax configuration:
 
 Pass the same checkout context to order preview and order creation. The values can affect configured [Avalara tax rules](/checkout/tax/avalara#conditional-tax-rules) and are bound into the estimate token returned by preview.
 
-When multiple coupon codes are submitted, the API validates each code, selects the best applicable combination within the site's configured `coupons.maxApplicableCoupons` limit, and applies the combination only when the coupon stacking rules allow it. The request accepts no more than five codes. Price and order estimate responses include `couponStatus` for each submitted code, with `applied`, `rejected_invalid`, `rejected_not_combinable`, or `rejected_not_combinable_with_promotion` status. A coupon with source `auto` is pinned ahead of competing manual coupons when the stacking rules allow it. Coupon status is not returned by the shipping estimate.
+When multiple coupon codes are submitted, the API validates each code, selects the lowest-price applicable combination within the site's configured `coupons.maxApplicableCoupons` limit, and applies the combination only when the coupon stacking rules allow it. The request accepts no more than five codes. Price and order estimate responses include `couponStatus` for each submitted code, with `applied`, `rejected_invalid`, `rejected_not_combinable`, or `rejected_not_combinable_with_promotion` status. A coupon with source `auto` is not preferred over competing manual coupons; it only identifies a storefront automatic flow. Coupon status is not returned by the shipping estimate.
 
 ## Tax estimate
 
@@ -341,7 +341,7 @@ Estimate totals use this order of operations:
 
 Approved coupon and automatic cash discounts are allocated per line after promotions are applied. Each allocation is limited by the line's remaining post-promotion balance, so a discount cannot make a line negative or overflow onto an ineligible line. A configured per-line coupon cap limits the combined coupon-sourced discount on each line to the configured percentage of its pre-coupon subtotal. Coupon-scoped discounts use their eligible lines first; cart-wide discounts use the remaining merchandise balances.
 
-A catalog promotion can block a coupon on the lines it prices, based on the promotion's coupon type or group scope. Blocked lines are excluded from that coupon. If every otherwise eligible line is blocked, price and order estimates reject a single coupon with `ADOBE_COMMERCE_COUPON_NOT_COMBINABLE_WITH_PROMOTION`; for an array of coupon codes, the code receives `rejected_not_combinable_with_promotion`. Shipping estimates ignore this validation.
+A catalog promotion can restrict which coupon prices may be combined with the line it prices. The charged line price remains the lowest active promotion price, while a coupon can be computed on another compatible active promotion price or on the line's non-promotional price. The coupon contributes only the savings beyond the charged price, so the line price and promotion attribution do not change. When every otherwise eligible line is priced by a promotion that blocks the coupon and the coupon saves nothing on another compatible price, price and order estimates reject a single coupon with `ADOBE_COMMERCE_COUPON_NOT_COMBINABLE_WITH_PROMOTION`; for an array of coupon codes, the code receives `rejected_not_combinable_with_promotion`. Shipping estimates ignore this validation.
 
 See [Promotions](/promotions) and [Coupons](/coupons) for rule configuration and coupon behavior.
 

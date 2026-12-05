@@ -9,8 +9,8 @@ sourceFormat: markdown
 sources:
   helix-commerce-api:
     version: "v2.52.2"
-    lastReviewedCommit: "70951d6"
-    lastContentCommit: "70951d6"
+    lastReviewedCommit: "6eb5029"
+    lastContentCommit: "6eb5029"
 migration:
   from: "helix-commerce-documentation/documentation/coupons.md"
   migratedAt: "2026-06-15"
@@ -86,7 +86,7 @@ curl "https://api.adobecommerce.live/{org}/sites/{site}/coupons/types?group=vip"
   -H "Authorization: Bearer {your-api-key}"
 ```
 
-The `group` filter is trimmed before matching. A catalog promotion that blocks a coupon group prevents matching coupons from applying to the lines priced by that promotion. When all otherwise eligible lines are blocked, the coupon is reported as `rejected_not_combinable_with_promotion`.
+The `group` filter is trimmed before matching. A catalog promotion that blocks a coupon group prevents matching coupons from applying to the lines priced by that promotion. When all otherwise eligible lines are blocked and the coupon cannot save on another compatible price, the coupon is reported as `rejected_not_combinable_with_promotion`.
 
 ### Category eligibility
 
@@ -220,11 +220,11 @@ The storefront can submit one coupon code or an array of up to five codes in an 
 }
 ```
 
-The API validates each code and selects the applicable combination with the greatest total discount, subject to the site's maximum applicable coupon setting and the types' stacking rules. Coupon amounts are calculated against the same post-promotion base, so selection does not depend on input order. The response for price and order estimates includes `couponStatus` entries with `applied`, `rejected_invalid`, `rejected_not_combinable`, or `rejected_not_combinable_with_promotion` status for each submitted code.
+The API validates each code and selects the applicable combination with the greatest shopper savings, subject to the site's maximum applicable coupon setting and the types' stacking rules. For overlapping promotions, selection evaluates compatible prices for each line and chooses the combination with the lowest resulting price; selection does not depend on input order. The response for price and order estimates includes `couponStatus` entries with `applied`, `rejected_invalid`, `rejected_not_combinable`, or `rejected_not_combinable_with_promotion` status for each submitted code.
 
-A catalog promotion can block a coupon on the lines it prices. Those lines are excluded from the coupon's eligible scope; if every otherwise eligible line is blocked, the coupon is rejected with `ADOBE_COMMERCE_COUPON_NOT_COMBINABLE_WITH_PROMOTION`.
+A catalog promotion can block a coupon from combining with the price it sets. The line remains at its lowest applicable promotion price, while the coupon can be computed against another compatible promotion price or the non-promotional price. If every otherwise eligible line is priced by a blocking promotion and the coupon saves nothing on those lines, the coupon is rejected with `ADOBE_COMMERCE_COUPON_NOT_COMBINABLE_WITH_PROMOTION`.
 
-A coupon submitted with `couponSource: "auto"` is pinned during combination selection. This keeps an automatically applied coupon, such as one from an affiliate or identity-verification flow, when it competes with a manual coupon. The source also determines whether the type's `allowManualEntry` restriction applies.
+A coupon submitted with `couponSource: "auto"` is treated as coming from a storefront auto flow. It is not preferred over a manual coupon; the lowest-price valid combination wins. The source determines whether the type's `allowManualEntry` restriction applies.
 
 See [Estimates and cart totals](/estimates) for how coupon validation fits into tax, shipping, price, and order estimates.
 
@@ -260,15 +260,15 @@ When a coupon code is submitted, the following checks are performed in order. An
 | Minimum order amount met (using post-promotion subtotal) | `ADOBE_COMMERCE_COUPON_MINIMUM_NOT_MET` |
 | Manual entry permitted for this type | `ADOBE_COMMERCE_COUPON_MANUAL_ENTRY_REJECTED` |
 | Per-customer limit not exhausted (when email is known) | `ADOBE_COMMERCE_COUPON_EXHAUSTED` |
-| At least one cart line is eligible (product/category scope) | `ADOBE_COMMERCE_COUPON_PRODUCT_NOT_ELIGIBLE` |
+| At least one cart line is eligible and can receive savings | `ADOBE_COMMERCE_COUPON_PRODUCT_NOT_ELIGIBLE` |
 
-For a single submitted code, failures return HTTP 422 with the human-readable message `"coupon not applicable"` regardless of the specific reason. For an array of codes, coupon validation failures are reported as `rejected_invalid` in `couponStatus`, allowing other valid codes to be evaluated. A valid code that cannot be included in the selected stacking combination is reported as `rejected_not_combinable`. A valid code whose otherwise eligible lines are all blocked by catalog promotions is reported as `rejected_not_combinable_with_promotion`.
+For a single submitted code, failures return HTTP 422 with the human-readable message `"coupon not applicable"` regardless of the specific reason. For an array of codes, coupon validation failures are reported as `rejected_invalid` in `couponStatus`, allowing other valid codes to be evaluated. A valid code that cannot be included in the selected stacking combination is reported as `rejected_not_combinable`. A valid code whose otherwise eligible lines are all blocked by catalog promotions and produce no savings on another compatible price is reported as `rejected_not_combinable_with_promotion`.
 
 The machine-readable error code for single-code failures is available in the `x-error-code` response header for programmatic branching. This ensures that the error messages shown to customers do not reveal whether a code exists, has expired, or has been exhausted.
 
 ## Stacking behavior
 
-Coupon-to-coupon stacking is controlled by `includeStackableCouponTypes`. Two coupon types can be combined when either type lists the other type's ID. Every pair in a selected group must be compatible. The API chooses the valid combination with the greatest summed discount, up to the configured maximum number of applicable coupons.
+Coupon-to-coupon stacking is controlled by `includeStackableCouponTypes`. Two coupon types can be combined when either type lists the other type's ID. Every pair in a selected group must be compatible. The API chooses the valid combination with the greatest shopper savings, up to the configured maximum number of applicable coupons. Coupons submitted with `couponSource: "auto"` receive no selection preference over manual coupons.
 
 The `stackable` field controls how the selected coupons interact with automatic cart rules. When any selected coupon has `stackable` set to `false`, all auto-applied cart rules are suppressed for the duration of the estimate. When all selected coupons are stackable, qualifying cart rules are applied.
 
