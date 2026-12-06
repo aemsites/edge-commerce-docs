@@ -1,4 +1,9 @@
 ---
+editorial:
+  audience: "Developers and architects planning ingestion volume and catalog size"
+  type: "reference"
+  goal: "Look up API rate, bulk, field-size, catalog-size, and index-size limits and the behavior when an index reaches a limit"
+  success: "The reader can check a planned request rate, batch size, and index partitioning against the documented limits and say what happens at the limit"
 title: "Limits and guidance"
 description: "API limits and operational guidance for Edge Delivery Commerce."
 tags: "rate limits, bulk operations, catalog size, index size, merchant feed size"

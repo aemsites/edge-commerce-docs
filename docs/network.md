@@ -1,4 +1,10 @@
 ---
+editorial:
+  audience: "Developers and site administrators routing storefront URLs to product, commerce, and content backends"
+  type: "how-to"
+  goal: "Define URL patterns and backends in the site's public configuration, apply them with the configuration API, and confirm requests reach the intended backend"
+  prerequisites: "An org and site, an admin token for the configuration API, the current public configuration to preserve, and the origin and path prefix of each backend"
+  success: "A request to the aem.network URL for a matching path reaches the intended backend, and unmatched paths still reach Edge Delivery"
 title: "AEM Network"
 description: "Configure AEM Network routing for Edge Delivery Commerce sites."
 tags: "pattern based routing, zero deployment config, multi region, cdn integration, glob pattern matching, resource inlining, microservices routing"

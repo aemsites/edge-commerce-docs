@@ -1,4 +1,9 @@
 ---
+editorial:
+  audience: "Developers and solution architects planning a checkout integration"
+  type: "explanation"
+  goal: "Explain how payment, fraud, tax, and identity providers plug into checkout and where their credentials live"
+  success: "The reader can name the provider groups, say where each provider's credentials are stored, and place each provider on the estimate-to-payment sequence"
 title: "Checkout overview"
 description: "How payments, fraud, tax, and identity providers fit together at checkout, and where their credentials live."
 tags: "secrets, encryption, pluggable providers"

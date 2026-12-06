@@ -1,4 +1,10 @@
 ---
+editorial:
+  audience: "Developers and site administrators enabling Affirm financing"
+  type: "how-to"
+  goal: "Write a complete Affirm configuration for each country, choose redirect or modal checkout, and confirm that payment initiation for a test order returns the next step"
+  prerequisites: "An admin session that can write secrets for the org and site, Affirm public and private API keys with the API base and script URLs for each region and environment, and HTTPS success and cancel URLs"
+  success: "The secrets write returns 204 for the global or country path and initiating an affirm payment for a pending test order within the order total limits returns the next-step action"
 title: "Affirm payments"
 description: "Configuration schema for the Affirm buy-now-pay-later provider."
 tags: "checkout, redirects, ttl"

@@ -1,4 +1,9 @@
 ---
+editorial:
+  audience: "Developers loading product images from external URLs"
+  type: "explanation"
+  goal: "Understand when external product image URLs are fetched, stored, and replaced with relative media paths, and how to check and troubleshoot status"
+  success: "The reader can read a product's JSON and tell processed images from pending or failed ones, and choose URLs and batch sizes that avoid failures"
 title: "Image processing"
 description: "How external product images are fetched, stored, and verified."
 tags: "error handling, retry backoff, processing status, image verification, image deduplication"

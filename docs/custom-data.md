@@ -1,4 +1,9 @@
 ---
+editorial:
+  audience: "Developers storing integration-specific data on product records"
+  type: "explanation"
+  goal: "Decide when to use the custom object for integration-specific product data and what the platform does and does not do with it"
+  success: "The reader can add custom data at product or variant level and states that it is stored and returned unvalidated, so they validate it themselves"
 title: "Custom data and extensions"
 description: "Extend product data with custom fields in Edge Delivery Commerce."
 tags: "variants, client side validation"

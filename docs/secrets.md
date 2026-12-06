@@ -1,4 +1,9 @@
 ---
+editorial:
+  audience: "Developers and site administrators storing provider credentials"
+  type: "reference"
+  goal: "Look up how provider credentials are written, validated, scoped by country and locale, and resolved at runtime, and which secret filenames exist"
+  success: "The reader can write a valid secret to the right global, country, or locale path with an admin session, interpret 204, 400, 403, 404 and 413 responses, and predict which file an order resolves to"
 title: "Secrets store"
 description: "Encrypted, write-only store for provider credentials, with country and locale scoping."
 tags: "runtime resolution, response codes, recaptcha, oauth redirects"

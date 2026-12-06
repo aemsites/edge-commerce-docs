@@ -1,4 +1,10 @@
 ---
+editorial:
+  audience: "Developers building order reporting and reconciliation integrations"
+  type: "how-to"
+  goal: "List a site's orders for a date range and state, and understand which orders the creation-day scan returns"
+  prerequisites: "An admin session or a service token with the orders:list permission, plus the org and site identifiers"
+  success: "The reader receives an orders array for the chosen window and can explain why an order updated in the window but created before the first scanned day is absent"
 title: "List site orders"
 description: "Explain how authorized integrations list orders for a site through the orders listing API."
 daPath: "/orders-listing"

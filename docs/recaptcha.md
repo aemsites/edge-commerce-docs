@@ -1,4 +1,10 @@
 ---
+editorial:
+  audience: "Developers and site administrators enabling reCAPTCHA protection"
+  type: "how-to"
+  goal: "Write the reCAPTCHA Enterprise secret, enable enforcement in site configuration, and confirm that protected unauthenticated endpoints require a valid token"
+  prerequisites: "An admin session that can write secrets and update site configuration, a Google Cloud project with a reCAPTCHA Enterprise score-based key and a restricted API key, and a storefront that can obtain a token"
+  success: "The secrets write returns 204, recaptcha.enabled is true, and an order preview or login request without a valid token is rejected while the same request with a valid token is accepted"
 title: "reCAPTCHA verification"
 description: "Configuration schema for reCAPTCHA Enterprise abuse protection on unauthenticated endpoints."
 tags: "site configuration, secrets, protected endpoints, allowed origins"

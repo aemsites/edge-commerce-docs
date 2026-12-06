@@ -1,4 +1,9 @@
 ---
+editorial:
+  audience: "Developers building product loaders and checkout clients"
+  type: "reference"
+  goal: "Look up the fields, types, required flags, and constraints of the Product Bus and order request schemas"
+  success: "The reader can choose the correct schema and identify the required fields, allowed types and constraints for a product or order payload"
 title: "Schema reference"
 description: "Reference for the Product Bus product schema and the order request schemas."
 tags: "aggregate rating, schema.org, weight dimensions, validation errors, bundles, mpn, item condition, availability status, express checkout, estimate tokens, image deduplication, meta image, coupon stacking, coupon status, tagged indices"

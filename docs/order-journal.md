@@ -1,4 +1,9 @@
 ---
+editorial:
+  audience: "Developers and support tooling teams reading order history"
+  type: "reference"
+  goal: "Look up journal event types, entry fields, the required permission, and query parameters so order history is read correctly despite asynchronous delay"
+  success: "The reader can query one order's timeline or a time range, expects entries to lag by several minutes, and interprets events such as payment_completed, fraud_evaluated, and email_outcome"
 title: "Order journal"
 description: "Read order lifecycle events, payment transitions, fraud outcomes, custom data updates, and email outcomes."
 tags: "availability delay, time range queries, retry backoff"

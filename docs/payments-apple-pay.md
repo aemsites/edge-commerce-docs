@@ -1,4 +1,10 @@
 ---
+editorial:
+  audience: "Developers and site administrators enabling Apple Pay checkout"
+  type: "how-to"
+  goal: "Write the Apple Pay merchant identity secret, pair it with the payment processor configuration, and confirm that a wallet payment for a test order completes"
+  prerequisites: "An admin session that can write secrets for the org and site, an Apple merchant ID and registered domain, the merchant identity certificate provisioned for the site, and a configured processor secret such as Chase"
+  success: "The secrets write returns 204 and a wallet payment for a pending test order completes through the configured processor without a redirect"
 title: "Apple Pay"
 description: "Apple Pay merchant identity configuration."
 tags: "merchant certificate, private keys, card networks, checkout"

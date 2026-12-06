@@ -1,4 +1,10 @@
 ---
+editorial:
+  audience: "Developers and site administrators enabling PayPal payments"
+  type: "how-to"
+  goal: "Write the PayPal configuration for sandbox or production, decide whether to enable order review, and confirm that payment initiation for a test order returns a redirect to PayPal"
+  prerequisites: "An admin session that can write secrets for the org and site, a PayPal REST client ID and secret for the target environment, and HTTPS success and cancel URLs, plus a review URL when order review is enabled"
+  success: "The secrets write returns 204 and initiating a paypal payment for a pending test order returns a redirect action to PayPal, and with order review enabled approval returns the buyer to the review URL with the order in payment_requires_confirmation"
 title: "PayPal payments"
 description: "Configuration schema for the PayPal Orders v2 provider."
 tags: "checkout, redirects, sandbox mode, order review"

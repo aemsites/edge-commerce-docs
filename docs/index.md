@@ -1,4 +1,9 @@
 ---
+editorial:
+  audience: "Developers, solution architects, and site administrators arriving at the Edge Commerce documentation"
+  type: "reference"
+  goal: "Find the documentation section for a platform area or role and follow a suggested reading path to it"
+  success: "The reader can select and open the next guide or reference appropriate to their task or role"
 title: "Edge Commerce documentation"
 description: "Everything you need to build on Edge Commerce, from your first product ingestion to rendering, indexing, checkout, and promotions."
 tags: "getting started, overview"

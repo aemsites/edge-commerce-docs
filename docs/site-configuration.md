@@ -1,4 +1,9 @@
 ---
+editorial:
+  audience: "Developers and site administrators managing site configuration"
+  type: "reference"
+  goal: "Look up the site configuration fields, validation rules, required permissions, and which settings support country overrides"
+  success: "The reader can write a valid configuration update that keeps existing settings, predict 400 validation outcomes, and know which fields cannot be overridden by country"
 title: "Site configuration"
 description: "Configure allowed origins, authentication, reCAPTCHA, email branding, friendly order IDs, and experimental flags."
 tags: "geographic overrides, validation rules, sender identity, delivery site slugs, coupons, coupon stacking, per-line discount cap, tagged indices"

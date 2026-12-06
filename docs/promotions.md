@@ -1,4 +1,9 @@
 ---
+editorial:
+  audience: "Developers integrating pricing and promotion rules with Edge Commerce"
+  type: "reference"
+  goal: "Look up the catalog promotion and cart rule data models and the rules for which promotion applies, how rules stack, and how they combine with coupons during estimates"
+  success: "The reader can write a valid catalog promotion or cart rule, state when and where it is active, and predict its interaction with coupons and conditional free-item grants"
 title: "Promotions guide"
 description: "Promotion models for catalog, cart, and conditional discounts."
 tags: "stacking, rule priority, catalog price rules, free shipping, stage pricing, discount allocation, coupon scope, gift with purchase, simulated pricing, product scope, category scope, disqualifying conditions"

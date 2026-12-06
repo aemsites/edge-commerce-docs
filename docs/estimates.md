@@ -1,4 +1,9 @@
 ---
+editorial:
+  audience: "Storefront developers building cart and checkout totals"
+  type: "reference"
+  goal: "Choose the correct estimate endpoint for a cart screen and look up its request fields, response fields, discount order, and difference from order preview"
+  success: "The reader can pick tax, shipping, price, or order for a screen, send a valid request, and say which totals include catalog promotions and coupons and why preview is still required before order creation"
 title: "Estimates and cart totals"
 description: "Choose the right estimate endpoint for tax, shipping, promotions, coupons, and cart totals."
 tags: "estimate tokens, bundles, order preview, stacking, discount allocation, free shipping, conditional tax rules, recaptcha, multiple coupons, coupon status, discount caps, price consistency, simulated pricing, simulateDate, gift with purchase, coupon promotion scope"

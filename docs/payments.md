@@ -1,4 +1,9 @@
 ---
+editorial:
+  audience: "Storefront developers and solution architects implementing payment"
+  type: "explanation"
+  goal: "Explain how a payment is initiated, which next-step action the storefront receives, how credentials are shared across provider variants, and why initiation is safe for guests"
+  success: "The reader can name the action a flow returns (redirect, review or complete), explain why the amount is computed on the server, and identify which secret file each flow uses"
 title: "Payments overview"
 description: "The payment flow, supported providers, and how payment initiation works."
 tags: "idempotency, webhooks, shared credentials, payment initiation safety, order review"

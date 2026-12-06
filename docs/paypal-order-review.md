@@ -1,4 +1,10 @@
 ---
+editorial:
+  audience: "Storefront developers implementing PayPal review-before-capture checkout"
+  type: "how-to"
+  goal: "Enable PayPal order review, move an approved PayPal payment into the payment_requires_confirmation state, and then confirm or cancel it from the storefront review page"
+  prerequisites: "A PayPal secret with orderReview enabled and an HTTPS review URL, a pending order created through preview and order creation, and for Express a PayPal session ID and session capability"
+  success: "After approval the buyer lands on the review URL with the order in payment_requires_confirmation, a confirm call with an idempotency key moves it to payment_completed or payment_pending, and a cancel call moves it to payment_cancelled"
 title: "PayPal order review and deferred capture"
 description: "Explain the PayPal order-review payment flows, confirmation APIs, redirects, and deferred-capture behavior."
 tags: "replay safety, rate limits, express checkout, timeouts, idempotency, payment attempt binding, retryable errors"

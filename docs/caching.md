@@ -1,4 +1,9 @@
 ---
+editorial:
+  audience: "Developers and site administrators operating storefront delivery"
+  type: "explanation"
+  goal: "Predict how long product page, JSON, index, feed, and sitemap changes take to reach shoppers and which CDN setup shortens the delay"
+  success: "The reader can state the browser and CDN lifetimes for each content type and decide whether push invalidation is needed to meet a target propagation time"
 title: "Caching strategy"
 description: "How rendered content is cached and invalidated in Edge Delivery Commerce."
 tags: "ttl, multi cdn, push invalidation, propagation delay, merchant feeds, sitemaps"
