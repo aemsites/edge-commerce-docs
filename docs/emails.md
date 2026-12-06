@@ -1,4 +1,10 @@
 ---
+editorial:
+  audience: "Developers and site administrators configuring authentication and order confirmation email"
+  type: "how-to"
+  goal: "Configure OTP and order confirmation sender and branding, author Edge Delivery templates, and confirm that the intended template and sender are used"
+  prerequisites: "An admin session that can update site configuration, authentication enabled for OTP, an Edge Delivery site to author templates in, and a sender domain verified with the Adobe team when a custom domain is needed"
+  success: "An OTP email and an order confirmation email arrive from the configured sender using the authored template, and the order journal records an email_outcome entry for the order email"
 title: "Transactional email"
 description: "Configure OTP and order confirmation email, author Edge Delivery templates, and manage sender identity."
 tags: "friendly order ids, order journal, template variables, localization, mustache templates, email deduplication, custom sender domains"

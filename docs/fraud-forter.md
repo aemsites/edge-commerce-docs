@@ -1,4 +1,10 @@
 ---
+editorial:
+  audience: "Developers and site administrators enabling Forter fraud screening"
+  type: "how-to"
+  goal: "Write the Forter configuration to the secrets store, choose the fallback decision, and confirm that fraud evaluation runs for a test payment"
+  prerequisites: "An admin session that can write secrets for the org and site, the Forter site ID and secret key from onboarding, the Forter orders API URL, and the payment providers in use for gateway metadata"
+  success: "The secrets write returns 204 and, after a test payment attempt, the order journal for that order contains a fraud_evaluated entry"
 title: "Forter fraud detection"
 description: "Configuration schema for the Forter fraud detection provider."
 tags: "risk scoring, checkout, secrets"

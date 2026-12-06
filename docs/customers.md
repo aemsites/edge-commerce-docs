@@ -1,4 +1,9 @@
 ---
+editorial:
+  audience: "Developers building account experiences and customer data integrations"
+  type: "reference"
+  goal: "Look up the customer profile, address book, and customer-scoped order routes with their permissions and create, merge, and delete behavior"
+  success: "The reader can choose the right route and credential, send a valid profile or address request, and predict ownership, merge, and 403, 404 and 409 outcomes"
 title: "Customers and account data"
 description: "How customer profiles, addresses, and customer-scoped order lookup work in the Edge Commerce API."
 tags: "passwords, access rules, cursor pagination, session cookies, guest order lookup, patch merge semantics, abandoned orders"

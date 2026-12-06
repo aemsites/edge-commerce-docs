@@ -1,4 +1,10 @@
 ---
+editorial:
+  audience: "Developers and site implementers configuring product indexes, sitemaps, and merchant feeds"
+  type: "how-to"
+  goal: "Configure the product indexer, create a path-based index, and confirm that products appear in the index, sitemap, and merchant feed"
+  prerequisites: "Products already ingested, an admin session that can update the site's public configuration, a token that can create indexes, and the existing public configuration to merge into"
+  success: "The reader fetches index.json, sitemap.xml, and merchant-center-feed.xml for the index path and finds the expected products and mapped fields"
 title: "Product Indexing Guide"
 description: "Configure product indexes, merchant feeds, and sitemap outputs."
 tags: "gtin, index performance, reindexing, offset pagination, property path mapping, google merchant center, tagged indexes, index tags, reserved fields"

@@ -1,4 +1,9 @@
 ---
+editorial:
+  audience: "Developers and solution architects who are new to Edge Commerce"
+  type: "explanation"
+  goal: "Explain the main Edge Commerce components and how product data and storefront requests flow through them"
+  success: "The reader can describe how a product change reaches a rendered page, an index and a feed, and can pick the page to read for each component"
 title: "Edge Commerce overview"
 description: "Overview of Edge Commerce components and data flow."
 tags: "system architecture, cdn"

@@ -1,4 +1,9 @@
 ---
+editorial:
+  audience: "Solution architects and developers planning catalogs for several stores, regions, or languages"
+  type: "explanation"
+  goal: "Map organizations, sites, stores, and views to catalog paths so each store or language view has independent product data"
+  success: "The reader can lay out catalog paths for each store and view and explain why each path holds its own product entry"
 title: "Multi-store configuration"
 description: "Structure multiple stores and locales in Edge Delivery Commerce."
 tags: "store view codes, brand separation, url routing"

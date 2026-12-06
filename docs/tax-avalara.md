@@ -1,4 +1,10 @@
 ---
+editorial:
+  audience: "Developers and site administrators enabling Avalara tax calculation"
+  type: "how-to"
+  goal: "Write the Avalara configuration, define any conditional tax rules, and confirm that order estimates use provider tax rather than the table-based fallback"
+  prerequisites: "An admin session that can write secrets for the org and site, the Avalara account number, license key, company code and service URL, a ship-from address, and a storefront that sends paymentMethod, checkoutFlow and entryPoint when rules depend on them"
+  success: "The secrets write returns 204 and an order estimate for a taxable address returns tax that matches an Avalara result for the same cart and addresses"
 title: "Avalara tax"
 description: "Configuration schema for the Avalara AvaTax tax provider."
 tags: "conditional tax rules, sandbox mode, checkout, estimates"

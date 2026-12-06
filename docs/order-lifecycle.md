@@ -1,4 +1,9 @@
 ---
+editorial:
+  audience: "Storefront developers and solution architects implementing checkout"
+  type: "explanation"
+  goal: "Explain the sequence of estimate, preview, order creation, payment, and retrieval calls, the order states, and the safeguards that keep totals and payments consistent"
+  success: "The reader can order the API calls for a guest checkout, name the order state after each step, and explain why the estimate token and idempotency keys are required"
 title: "Order lifecycle"
 description: "How carts become orders, payments, confirmations, and journal entries."
 tags: "estimate tokens, email, safeguards, order states, idempotency, guest checkout, customer order history, recaptcha, friendly order ids, discount allocation, replay safety, checkout failure outcomes, coupon stacking, coupon usage, paypal express, session capabilities, catalog promotions, bundle composition, promotion testing, simulateDate"

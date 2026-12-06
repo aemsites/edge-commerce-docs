@@ -1,4 +1,9 @@
 ---
+editorial:
+  audience: "Developers and site administrators securing Edge Commerce integrations"
+  type: "explanation"
+  goal: "Choose the credential type, access scope, and data-validation practices an integration should apply and why"
+  success: "The reader can pick a service token or admin session for a task, name the operations that need an admin session, and list the validation steps to apply before ingestion"
 title: "Security best practices"
 description: "API key management and data validation best practices."
 tags: "allowed origins, access scoping, xss prevention"

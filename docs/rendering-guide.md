@@ -1,4 +1,9 @@
 ---
+editorial:
+  audience: "Developers and SEO-focused implementers building product pages"
+  type: "reference"
+  goal: "Look up which URL returns each rendered output and which Product Bus fields produce each head tag, JSON-LD property, body element, and authored-content merge"
+  success: "The reader can trace a product field to its rendered location and choose between metadata, jsonld, jsonldExtensions, and authored content to change the output"
 title: "Product rendering guide"
 description: "Render product data as HTML, JSON, indexes, feeds, and sitemaps."
 tags: "json-ld, dual content sources, stage pricing, edge content fallback, hreflang, open graph, edge content redirects, data attributes, catalog price rules, google merchant center"

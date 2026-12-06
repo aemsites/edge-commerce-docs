@@ -1,4 +1,10 @@
 ---
+editorial:
+  audience: "Developers and site administrators setting up Edge Commerce access"
+  type: "how-to"
+  goal: "Sign in to a provisioned site with a one-time password, add site administrators, and create a scoped service token for an integration"
+  prerequisites: "Adobe has provisioned the org and site and registered the initial administrator email in the environment you use, and you can receive email at that address"
+  success: "The reader holds an admin session token with the admin role, can list administrators, and has stored a service token returned by the create call"
 title: "Set up administrative access"
 description: "Provision a site, sign in with a one-time password, manage site admins, and create service tokens."
 tags: "otp, environment selection, troubleshooting, admin management, session cookies"

@@ -1,4 +1,10 @@
 ---
+editorial:
+  audience: "Developers and solution architects familiar with Edge Delivery Services but new to Edge Commerce"
+  type: "tutorial"
+  goal: "Route product URLs to the product pipeline, create one product through the API, and view its rendered product page"
+  prerequisites: "A provisioned org and site, authorized access to write catalog data and update site routing configuration, and a planned product path such as /us/en/products/test-product"
+  success: "The reader retrieves the product with a 200 response and opens its rendered page, which shows the product metadata and JSON-LD"
 title: "Getting started with Edge Commerce"
 description: "Set up Edge Commerce and ingest the first product."
 tags: "aem network routing, bulk operations, rendered html output, structured data, json-ld"

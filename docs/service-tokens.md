@@ -1,4 +1,10 @@
 ---
+editorial:
+  audience: "Developers and site administrators creating tokens for automation"
+  type: "how-to"
+  goal: "Create a scoped service token for an integration, apply email destination scopes when needed, revoke it when retired, and know what service tokens cannot do"
+  prerequisites: "An authenticated admin session with service_token:create, and service_token:write to revoke, the org and site, and the permission list the integration needs"
+  success: "The create call returns a token and ttl, the integration can perform only the granted operations, and the revoke call returns 204"
 title: "Service tokens"
 description: "Create and manage scoped tokens for automation and integrations."
 tags: "email scopes, legacy site tokens, secrets, jwt, revocation, orders:list"

@@ -1,4 +1,10 @@
 ---
+editorial:
+  audience: "Developers and integration architects building a product ETL process"
+  type: "how-to"
+  goal: "Build and verify an ETL process that maps source product data to the Product Bus schema and loads it through the single-product and bulk catalog endpoints"
+  prerequisites: "Read access to the source product system, an admin session or service token that can write catalog data, and familiarity with the product schema and path conventions"
+  success: "A sample of source products loads with 200 or 201 results, reads back through the catalog endpoint with matching fields, and appears in the index and rendered page within the documented indexing delay"
 title: "Product data ingestion guide"
 description: "ETL patterns and data ingestion guidance for Product Bus."
 tags: "rate limits, retries, timeouts, gtin, production monitoring, validation tooling, structured data, json-ld"

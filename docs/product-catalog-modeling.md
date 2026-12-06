@@ -1,4 +1,9 @@
 ---
+editorial:
+  audience: "Developers and solution architects modeling product catalogs in the Product Bus"
+  type: "explanation"
+  goal: "Choose between standalone, variant, and bundle modeling and predict how each choice affects rendering, JSON-LD, and checkout"
+  success: "The reader can write a valid record for each pattern and state that checkout resolves bundle components while generated JSON-LD does not list them"
 title: "Product catalog modeling"
 description: "Model standalone products, products with variants, and bundle compositions in the Product Bus."
 tags: "checkout behavior, structured data, json-ld"

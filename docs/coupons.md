@@ -1,4 +1,9 @@
 ---
+editorial:
+  audience: "Developers integrating coupon management and checkout with Edge Commerce"
+  type: "reference"
+  goal: "Look up the coupon type and code data models, validation order, error codes, stacking behavior, and usage tracking"
+  success: "The reader can create a valid coupon type and code, predict the outcome for a submitted code, and explain how stacking and usage counting apply"
 title: "Coupons guide"
 description: "Coupon data model, validation, and redemption flows."
 tags: "batch generation, tracking codes, stacking, multiple coupons, coupon status, usage tracking, cursor pagination, category eligibility, coupon validation, product list pricing, auto apply coupons, free shipping, coupon groups"

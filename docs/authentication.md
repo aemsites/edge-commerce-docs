@@ -1,4 +1,9 @@
 ---
+editorial:
+  audience: "Developers and solution architects integrating with Edge Commerce authentication"
+  type: "explanation"
+  goal: "Explain how callers are identified, scoped to an org and site, and authorized, which token type fits each use, and why some endpoints are unauthenticated"
+  success: "The reader can choose a token type for a use case, describe the OTP login and session lifetime, and explain why guest checkout endpoints still have controls"
 title: "Authentication overview"
 description: "How users, roles, bearer tokens, and site scoping work in the Edge Commerce API."
 tags: "jwt, session cookies, login flow, unauthenticated endpoints, otp, rate limits, permission use cases"

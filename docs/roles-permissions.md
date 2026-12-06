@@ -1,4 +1,9 @@
 ---
+editorial:
+  audience: "Developers and site administrators granting access"
+  type: "reference"
+  goal: "Look up which roles can hold each permission, what each permission authorizes, and how scoped email permissions work"
+  success: "The reader can decide which permissions a task needs, check whether a user, admin, legacy service, or JWT service token can hold them, and write a valid scoped email permission"
 title: "Roles and permissions"
 description: "Role-based permissions for users, admins, and service tokens."
 tags: "email scopes, jwt, permission use cases, order listing"

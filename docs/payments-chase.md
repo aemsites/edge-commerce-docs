@@ -1,4 +1,10 @@
 ---
+editorial:
+  audience: "Developers and site administrators enabling Chase card payments"
+  type: "how-to"
+  goal: "Write the Chase Hosted Pay Page configuration to the secrets store and confirm that payment initiation for a test order returns a redirect to the hosted page"
+  prerequisites: "An admin session that can write secrets for the org and site, the Hosted Pay Page identifier, API token and endpoint URLs from Chase, and HTTPS success and cancel URLs on the storefront"
+  success: "The secrets write returns 204 and initiating a chase payment for a pending test order returns a redirect action to the hosted page"
 title: "Chase payments"
 description: "Configuration schema for the Chase Payment Solutions provider."
 tags: "google pay, apple pay, installments, avs checks, checkout"

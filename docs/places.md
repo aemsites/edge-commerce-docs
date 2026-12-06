@@ -1,4 +1,9 @@
 ---
+editorial:
+  audience: "Storefront developers adding address entry to checkout"
+  type: "reference"
+  goal: "Look up the Places autocomplete, details, and validate actions with their origin-based access rules, rate limit, and errors, and the recommended order of calls in checkout"
+  success: "The reader can call each action from an allowed storefront origin with a session token and handle 400, 403, and 429 responses"
 title: "Places and address validation"
 description: "How address autocomplete, place details, and address validation work in checkout."
 tags: "access rules, error handling, session cookies, allowed origins"

@@ -1,4 +1,9 @@
 ---
+editorial:
+  audience: "Developers building catalog ingestion, indexing, and automation integrations"
+  type: "reference"
+  goal: "Look up the request, response, authentication, and error behavior of the catalog, index, token, and cache APIs"
+  success: "The reader can build a valid catalog, index, or cache request and predict its status codes and side effects"
 title: "Edge Commerce API reference"
 description: "Human-readable API reference for Edge Commerce operations."
 tags: "etag, conditional requests, legacy site tokens, bulk operations, cache invalidation, index management, tagged indices, multi locale paths, payload size limits, full replacement updates, automatic index assignment, deletion cascade, cache purging, image collection, retryable image failures"
@@ -32,10 +37,6 @@ sources:
     version: "v1.7.0"
     lastReviewedCommit: "afa6c86"
     lastContentCommit: "afa6c86"
-  helix-product-image-collector:
-    version: "v2.0.1"
-    lastReviewedCommit: "853fc30"
-    lastContentCommit: "853fc30"
   helix-product-image-collector:
     version: "v2.0.1"
     lastReviewedCommit: "853fc30"

@@ -1,4 +1,10 @@
 ---
+editorial:
+  audience: "Developers and site administrators enabling ID.me group verification"
+  type: "how-to"
+  goal: "Write the ID.me OAuth configuration, register the exact redirect URI, and confirm that a verified customer receives the configured coupon"
+  prerequisites: "An admin session that can write secrets for the org and site, the ID.me OAuth client ID and secret, the redirect URI registered with ID.me, and an existing coupon type and code for verified customers"
+  success: "The secrets write returns 204 and, in the sandbox, a verification returns the customer to the callback and the configured coupon applies in estimates"
 title: "ID.me identity verification"
 description: "Configuration schema for the ID.me community verification provider."
 tags: "sandbox mode, checkout, oauth redirects, auto apply coupons"
