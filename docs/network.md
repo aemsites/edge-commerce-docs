@@ -51,28 +51,27 @@ migration:
 
 ## Overview
 
-The AEM Network is a reverse proxy service running at the edge that acts as a traffic router for AEM's Edge Delivery Services and other backends, allowing you to combine multiple backends into a single entry point. It is the `aem.network` to Edge Delivery's `aem.live`. AEM Network is based on a declarative configuration, so that routes and URL patterns can be updated without deployment.
+AEM Network routes requests for Edge Delivery Services and other backends through a single entry point. Routing is controlled by configuration, so you can update URL patterns and backend destinations without a separate deployment.
 
-There are two configurable concepts in AEM Network:
+The configuration has two parts:
 
-1. Patterns: describe the traffic patterns that incoming requests match against
-2. Backends: define the destinations for requests that match specific patterns
+1. Patterns describe which incoming paths to match.
+2. Backends define the destinations for matching requests.
 
 ## Pattern-based routing
 
-Every incoming request is matched against a path pattern. The pattern matching is based on the specificity of the pattern (longest pattern first). More specific patterns override general ones.
+AEM Network matches each request path against the configured patterns. When multiple patterns match, the longest matching pattern takes precedence.
 
-Pattern matching uses a glob syntax to evaluate requests and following expressions are supported:
+Patterns use glob syntax:
 
-- `*` - Matches any characters in a single path segment
-- `**` - Matches any characters across multiple path segments
-- `default` - Fallback when no pattern matches
+- `*` matches characters within one path segment.
+- `**` matches characters across multiple path segments.
+- `default` names the fallback backend when no path pattern matches.
 
-In the JSON configuration, each pattern is a key, and the corresponding value will be the name of the backend to route the request to. This allows you to use the same backend for multiple patterns.
-
-A special `default` pattern is used as a fallback when no other pattern matches. If no `default` pattern is defined, the request will be routed to the corresponding `aem.live` backend.
+In JSON, each path pattern maps to a backend name. Multiple patterns can use the same backend. If no path pattern matches, AEM Network uses the backend named by `default`. If that backend is not defined—or no `default` is configured—the request falls back to the corresponding `aem.live` site.
 
 ### Example configuration
+
 ```json
 {
   "public": {
@@ -109,22 +108,20 @@ A special `default` pattern is used as a fallback when no other pattern matches.
 
 ## Backend configuration
 
-Each backend is defined with the following properties:
+Define each backend with these properties:
 
-- `origin` (required): Hostname or full URL of the backend service
-- `protocol` (optional): `http` or `https` (defaults to `https`)
-- `pathPrefix` (optional): Base path prepended to all requests
-- `path` (optional): Complete path override (replaces incoming path)
+- `origin` (required): Hostname or full URL of the backend.
+- `protocol` (optional): `http` or `https`; defaults to `https`. An explicit `protocol` takes precedence over the protocol in a full `origin` URL; the URL's protocol is used only when `protocol` is not configured.
+- `pathPrefix` (optional): Path prepended to the incoming request path.
+- `path` (optional): Fixed path used instead of the incoming request path. When both `path` and `pathPrefix` are set, `path` takes precedence.
 
 ## How AEM Network works
 
-AEM Network runs at the edge for global low-latency access. It processes requests near users, ensuring fast response times. It provides high availability with multiple edge locations worldwide, ensuring reliable performance and supports the same multi-CDN infrastructure as `aem.live`.
-
-For every `*.aem.live` domain, there is a corresponding `*.aem.network` domain powered by AEM Network. Without any configuration, it will simply forward requests to the `*.aem.live` domain.
+AEM Network routes requests at the edge. For every `*.aem.live` domain, a corresponding `*.aem.network` domain is available. Without routing configuration, requests are forwarded to the corresponding `*.aem.live` domain.
 
 ## Experimental features
 
-AEM Network offers an experimental feature for resource inlining, which can be configured as follows:
+Resource inlining is experimental. Set `inlineNav` or `inlineFooter` to `true` to enable the corresponding option:
 
 ```json
 {
@@ -133,18 +130,17 @@ AEM Network offers an experimental feature for resource inlining, which can be c
 }
 ```
 
-Under some conditions, resource inlining is claimed to improve performance. If you want to enable resource inlining, please contact Adobe, so that we can compare before and after performance metrics. Note that resource inlining is experimental and support may be removed.
+Inlining may improve performance under some conditions. Contact Adobe before enabling it so performance can be compared before and after. The feature is experimental, and support may be removed.
 
 ### Zero-deployment configuration
 
-To apply configuration changes to your AEM site, update the `public` configuration in your AEM Live site configuration. Changes apply on the next request, typically within 60 seconds. There is no downtime and no separate deployment pipeline needed, but all configuration can be performed programmatically. Configuration changes can be rolled back by reverting the configuration to an earlier, working version.
-
+Update the `public` configuration in your AEM Live site configuration to change routing. Changes apply on the next request, typically within 60 seconds. You can make changes programmatically and roll them back by restoring an earlier working configuration.
 
 #### Update network configuration via API
 
-Use the `admin.hlx.page` API to programmatically update your network configuration against the `https://admin.hlx.page/config/{org}/{site}/public.json` [endpoint with a POST request](https://main--helix-website--adobe.aem.live/docs/admin.html#tag/siteConfig/operation/updateConfigSite). You must provide a valid [admin token](https://main--helix-website--adobe.aem.live/docs/admin.html#tag/authentication) in the `authorization` header.
+Before you begin, have an admin token and a copy of the current configuration. The configuration API replaces the full configuration: include existing settings in the request so they are not overwritten. The example below is a minimal configuration; adapt it to preserve your site's settings.
 
-Attention: the configuration API updates the full configuration, so if you have an existing configuration, you must include it in your request, otherwise it will be overwritten. The example below uses a minimal configuration.
+Send a `POST` request to `https://admin.hlx.page/config/{org}/{site}/public.json` using the [configuration API](https://main--helix-website--adobe.aem.live/docs/admin.html#tag/siteConfig/operation/updateConfigSite). Include a valid [admin token](https://main--helix-website--adobe.aem.live/docs/admin.html#tag/authentication) in the `authorization` header.
 
 ```bash
 curl -X POST "https://admin.hlx.page/config/{org}/{site}/public.json" \
@@ -175,14 +171,16 @@ curl -X POST "https://admin.hlx.page/config/{org}/{site}/public.json" \
   }'
 ```
 
-The request will confirm a successful update with a status code of 200 and response body containing the full configuration object. See the full [API documentation](https://main--helix-website--adobe.aem.live/docs/admin.html#tag/siteConfig/operation/updateConfigSite) for other status codes and response details.
+A successful update returns status code `200` and the full configuration object in the response body. Then request an `aem.network` URL with a path covered by your pattern and confirm it reaches the intended backend. If a path reaches the wrong destination, check that the pattern maps to the intended backend name, that the backend exists, and that a more specific pattern is not taking precedence. For other status codes and response details, see the [API documentation](https://main--helix-website--adobe.aem.live/docs/admin.html#tag/siteConfig/operation/updateConfigSite).
 
 ## Common use cases
 
-AEM Network has been used for following common scenarios: e-commerce integration, microservices architecture, and multi-region content.
+Common routing scenarios include e-commerce integration, microservices, and multi-region content.
 
 ### 1. E-commerce integration
-Route product pages and checkout to commerce platform, keep marketing content on AEM:
+
+Route product pages and checkout to commerce backends while keeping marketing content on AEM:
+
 ```text
 /products/**     → Product Pipeline Backend
 /checkout/**     → Commerce Backend
@@ -191,10 +189,12 @@ Route product pages and checkout to commerce platform, keep marketing content on
 default          → AEM Live
 ```
 
-Note that Commerce backend support is still in development.
+Commerce backend support is still in development.
 
 ### 2. Microservices architecture
-Combine multiple microservices under a single domain:
+
+Route different paths to different services under one domain:
+
 ```text
 /api/products/**   → Product Pipeline
 /api/users/**      → User Service
@@ -203,7 +203,9 @@ default            → Edge Delivery Site
 ```
 
 ### 3. Multi-region content
-Route to different backends based on geographic structure:
+
+Route paths organized by region to different backends:
+
 ```text
 /us/**             → US Content Origin
 /eu/**             → EU Content Origin
@@ -212,15 +214,16 @@ Route to different backends based on geographic structure:
 
 ## URL structure
 
-All `aem.network` requests follow this pattern:
+AEM Network URLs use this pattern:
+
 ```text
 https://{ref}--{site}--{org}.aem.network/{path}
 ```
 
-- `{ref}`: Branch/environment (e.g., `main`, `preview`, `staging`)
-- `{site}`: Your site identifier
-- `{org}`: Your organization identifier
-- `{path}`: The request path to be routed
+- `{ref}`: Branch or environment, such as `main`, `preview`, or `staging`.
+- `{site}`: Site identifier.
+- `{org}`: Organization identifier.
+- `{path}`: Request path to route.
 
 ```text
 https://main--mystore--acme.aem.network/products/mens-shoes
@@ -230,19 +233,18 @@ https://main--mystore--acme.aem.network/products/mens-shoes
 
 ## Using AEM Network with your CDN
 
-
 AEM Network [supports the same Content Delivery Network (CDN) options as Edge Delivery Services](https://main--helix-website--adobe.aem.live/docs/byo-cdn-setup). Push invalidation is handled transparently.
 
 When [setting up your CDN](https://main--helix-website--adobe.aem.live/docs/byo-cdn-setup#vendor-specific-setup-instructions), replace `aem.live` with `aem.network` in your backend or origin configuration.
 
 ## Production readiness note
 
-AEM Network is used in production for sites with millions of page views, but custom configurations not applied by the AEM engineering team should be validated thoroughly before production use. Configuration changes have the potential to impact live traffic and should be thoroughly tested in a staging environment before deployment.
+AEM Network is used in production for sites with millions of page views. Validate custom configurations that were not applied by the AEM engineering team thoroughly before production use. Because configuration changes can affect live traffic, test them in a staging environment before deployment.
 
-For assistance with custom routing configurations, consult with the Adobe team.
+For assistance with custom routing configurations, consult the Adobe team.
 
 ## Next steps
 
-- [Getting Started](/getting-started#step-1-configure-url-patterns-and-routing): Step-by-step guide for configuring network routing with Product Pipeline
-- [Rendering Guide](/rendering-guide#url-pattern-configuration): Learn how network and pipeline work together to render products
-- [Security best practices](/security): API key management and data validation
+- [Getting Started](/getting-started#step-1-configure-url-patterns-and-routing): Configure network routing with Product Pipeline.
+- [Rendering Guide](/rendering-guide#url-pattern-configuration): Learn how network and pipeline work together to render products.
+- [Security best practices](/security): Review API key management and data validation.
