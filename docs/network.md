@@ -140,7 +140,7 @@ Update the `public` configuration in your AEM Live site configuration to change 
 
 Before you begin, have an admin token and a copy of the current configuration. The configuration API replaces the full configuration: include existing settings in the request so they are not overwritten. The example below is a minimal configuration; adapt it to preserve your site's settings.
 
-Send a `POST` request to `https://admin.hlx.page/config/{org}/{site}/public.json` using the [configuration API](https://main--helix-website--adobe.aem.live/docs/admin.html#tag/siteConfig/operation/updateConfigSite). Include a valid [admin token](https://main--helix-website--adobe.aem.live/docs/admin.html#tag/authentication) in the `authorization` header.
+Send a `POST` request to `https://admin.hlx.page/config/{org}/{site}/public.json` using the [configuration API](https://www.aem.live/docs/admin.html#tag/siteConfig/operation/updateConfigSite). Include a valid [admin token](https://www.aem.live/docs/admin.html#tag/authentication) in the `authorization` header.
 
 ```bash
 curl -X POST "https://admin.hlx.page/config/{org}/{site}/public.json" \
@@ -171,7 +171,7 @@ curl -X POST "https://admin.hlx.page/config/{org}/{site}/public.json" \
   }'
 ```
 
-A successful update returns status code `200` and the full configuration object in the response body. Then request an `aem.network` URL with a path covered by your pattern and confirm it reaches the intended backend. If a path reaches the wrong destination, check that the pattern maps to the intended backend name, that the backend exists, and that a more specific pattern is not taking precedence. For other status codes and response details, see the [API documentation](https://main--helix-website--adobe.aem.live/docs/admin.html#tag/siteConfig/operation/updateConfigSite).
+A successful update returns status code `200` and the full configuration object in the response body. Then request an `aem.network` URL with a path covered by your pattern and confirm it reaches the intended backend. If a path reaches the wrong destination, check that the pattern maps to the intended backend name, that the backend exists, and that a more specific pattern is not taking precedence. For other status codes and response details, see the [API documentation](https://www.aem.live/docs/admin.html#tag/siteConfig/operation/updateConfigSite).
 
 ## Common use cases
 
@@ -233,9 +233,9 @@ https://main--mystore--acme.aem.network/products/mens-shoes
 
 ## Using AEM Network with your CDN
 
-AEM Network [supports the same Content Delivery Network (CDN) options as Edge Delivery Services](https://main--helix-website--adobe.aem.live/docs/byo-cdn-setup). Push invalidation is handled transparently.
+AEM Network [supports the same Content Delivery Network (CDN) options as Edge Delivery Services](https://www.aem.live/docs/byo-cdn-setup). Push invalidation is handled transparently.
 
-When [setting up your CDN](https://main--helix-website--adobe.aem.live/docs/byo-cdn-setup#vendor-specific-setup-instructions), replace `aem.live` with `aem.network` in your backend or origin configuration.
+When [setting up your CDN](https://www.aem.live/docs/byo-cdn-setup#vendor-specific-setup-instructions), replace `aem.live` with `aem.network` in your backend or origin configuration.
 
 ## Production readiness note
 
