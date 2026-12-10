@@ -49,19 +49,19 @@ migration:
 
 # Getting started with Edge Commerce
 
-Edge Commerce stores product data from commerce systems, Product Information Management (PIM) platforms, and other sources in a unified format. This guide walks through setting up your first product and configuring the routing needed to render product pages.
+Edge Commerce stores product data from commerce systems, Product Information Management (PIM) platforms, and other sources in a unified format. This tutorial takes you through configuring product URL routing, creating a product through the API, and viewing its rendered page.
 
 ## Prerequisites
 
-To use Edge Commerce, you'll need:
+You need:
 
-1. **API access**: An admin session or [service token](/authentication/service-tokens) with the permissions needed for ingestion and configuration.
-2. **Org/site identifiers**: Your organization and site names in the Edge Delivery Services structure.
-3. **Product path structure**: A plan for how you'll organize products in your catalog, such as `/us/en/products/...` or `/products/...`.
+1. **API access**: An admin session or [service token](/authentication/service-tokens) with permission to write catalog data and update site routing configuration.
+2. **Org/site identifiers**: A provisioned organization and site in Edge Delivery Services, and their names.
+3. **Product path structure**: A plan for organizing your catalog, such as `/us/en/products/...` or `/products/...`.
 
 ## Set up API access
 
-For initial setup, work with your Adobe representative to provision access for your org and site. Then follow [Set up administrative access](/authentication/setup) to sign in with OTP, add administrators, and create a service token for recurring automation such as catalog ingestion.
+Work with your Adobe representative to provision access for your org and site. Then follow [Set up administrative access](/authentication/setup) to sign in with a one-time password (OTP), add administrators, and create a service token for recurring automation such as catalog ingestion.
 
 For token types, permissions, and role behavior, see [Authentication overview](/authentication/overview), [Roles and permissions](/authentication/roles-permissions), and [Service tokens](/authentication/service-tokens).
 
@@ -69,9 +69,9 @@ For token types, permissions, and role behavior, see [Authentication overview](/
 
 ### Step 1: Configure routing
 
-Before creating products, you need to configure the AEM Network to route product URLs to the Product Pipeline backend.
+Before creating products, configure AEM Network to route product URLs to the Product Pipeline backend. Replace `{org}` and `{site}` with your values in the URL and configuration body.
 
-Configure URL routing in your site's `public.json`:
+Update your site's `public.json`:
 
 ```bash
 curl --request POST \
@@ -92,21 +92,23 @@ curl --request POST \
 }'
 ```
 
-When you submit this request, the API will return the updated configuration object with a 200 status code. If you encounter a 401 Unauthorized error, check that your authorization token is valid. A 403 Forbidden response means you need to verify you have access to the specified org and site. If you see a 404 Not Found error, double-check that the org and site names in the URL are correct.
+A successful request returns the updated configuration object with status `200`. For errors:
+
+- `401 Unauthorized`: Check that your authorization token is valid.
+- `403 Forbidden`: Verify that you have access to the specified org and site.
+- `404 Not Found`: Check the org and site names in the URL.
 
 #### What this configuration does
 
-This configuration tells the AEM Network how to handle your product URLs. The `patterns` section routes any URL matching `/us/en/products/*` to the product backend. The `backends` section then defines where that backend lives and sets up the path prefix. Replace `{org}` and `{site}` with your actual values.
+The `patterns` entry routes URLs matching `/us/en/products/*` to `adobe_productbus`. The `backends` entry defines that backend's origin and path prefix.
 
-For more details about URL pattern configuration, see the [AEM Network Configuration Reference](/network#pattern-based-routing).
+For example, a request to `https://www.example.com/us/en/products/blender-pro-500` matches the pattern and reaches the Product Pipeline. The pipeline loads the product at `/us/en/products/blender-pro-500` and renders HTML with metadata and JSON-LD.
 
-When a request arrives at `https://www.example.com/us/en/products/blender-pro-500`, the AEM Network matches the pattern `/us/en/products/*` and routes to the Product Pipeline backend. The Pipeline loads the product data at `/us/en/products/blender-pro-500` and renders it as HTML with metadata and JSON-LD.
-
-With routing configured, product URLs are directed to the Product Pipeline for rendering.
+For URL pattern details, see the [AEM Network Configuration Reference](/network#pattern-based-routing).
 
 ### Step 2: Create a simple product
 
-With routing configured, you can now store your first product. This example creates a basic product with required fields like SKU (Stock Keeping Unit), name, price, and images.
+With routing configured, create a product with fields such as SKU, name, price, and images:
 
 ```bash
 curl "https://api.adobecommerce.live/{org}/sites/{site}/catalog/us/en/products/test-product.json" \
@@ -133,34 +135,35 @@ curl "https://api.adobecommerce.live/{org}/sites/{site}/catalog/us/en/products/t
   }'
 ```
 
-When the request succeeds, you'll receive a `201 Created` status along with the complete product object. The response will include any fields that were automatically populated by the system during creation.
+Success returns `201 Created` and the complete product object, including any fields populated automatically during creation.
 
-If something goes wrong, you might encounter a `400 Bad Request` error, which typically means that some required fields are missing or improperly formatted. Double-check your JSON structure and ensure all mandatory fields are present. A `401 Unauthorized` error indicates that your API key isn't valid, so you'll want to verify that you're using the correct key.
+- `400 Bad Request` typically means required fields are missing or incorrectly formatted. Check the JSON structure and mandatory fields.
+- `401 Unauthorized` indicates an invalid API key. Check that you are using the correct key.
 
 ### Step 3: Verify the product was created
 
-Retrieve the product you just created to confirm it was stored correctly.
+Retrieve the product to confirm it was stored correctly:
 
 ```bash
 curl -H "Authorization: Bearer {your-admin-or-service-token}" \
   "https://api.adobecommerce.live/{org}/sites/{site}/catalog/us/en/products/test-product.json"
 ```
 
-If the product was created successfully, you'll receive a `200 OK` status code along with the full product object that matches what you created in Step 2. If you see a `404 Not Found` error instead, double-check that the product path in your request matches exactly what you used when creating the product in Step 2.
+Expect `200 OK` and the full product object matching Step 2. If you receive `404 Not Found`, check that the request path exactly matches the path used to create the product.
 
 ### Step 4: View the rendered HTML
 
-With the product stored and routing configured, you can now view the rendered product page in your browser. The Product Pipeline fetches the product data and renders it as HTML with structured data for search engines.
+With the product stored and routing configured, open its page in your browser:
 
 ```text
 https://main--{site}--{org}.aem.network/us/en/products/test-product
 ```
 
-You will see an HTML page with the product information, including metadata in the document head and JSON-LD structured data for SEO. The Product Pipeline loads the product data and renders it server-side.
+The Product Pipeline fetches the product data and renders it server-side. Confirm that the HTML page contains the product information, metadata in the document head, and JSON-LD structured data for search engines.
 
 ## Bulk product ingestion
 
-To create or update multiple products in one request, send a `POST` request to the catalog collection. Include an `items` array containing up to 50 products.
+To create or update multiple products, send a `POST` request to the catalog collection with an `items` array of up to 50 products. Each product path must be unique within the array.
 
 ```bash
 curl "https://api.adobecommerce.live/{org}/sites/{site}/catalog" \
@@ -195,7 +198,7 @@ curl "https://api.adobecommerce.live/{org}/sites/{site}/catalog" \
   }'
 ```
 
-The request creates or updates each product. The response has a `200 OK` status and contains a `results` array with one result for each submitted product.
+All products are validated before any are saved. If any item is invalid, the API returns `400 Bad Request` and saves no items. Otherwise, it creates or updates each product and returns `200 OK` with one entry per submitted product in the `results` array:
 
 ```json
 {
@@ -215,8 +218,6 @@ The request creates or updates each product. The response has a `200 OK` status 
   ]
 }
 ```
-
-Every product in the request is validated before any products are saved. If an item is invalid, the API returns `400 Bad Request` and does not save any items. Each product path must be unique within the `items` array.
 
 ## Next steps
 

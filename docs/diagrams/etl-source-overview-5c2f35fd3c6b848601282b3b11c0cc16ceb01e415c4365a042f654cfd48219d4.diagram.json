@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "spec": {
+    "version": 4,
+    "type": "svg",
+    "style": "helix-docs-v1",
+    "mode": "static",
+    "title": "Product ingestion overview",
+    "claim": "Load mapped products through the catalog API.",
+    "alt": "PIM (Product Information Management), ERP (Enterprise Resource Planning) and Other are example sources on the left. All feed Custom Integration (Transform), where you map products to the Product Bus schema, before loading through the Catalog API.",
+    "caption": "Example sources, not built-in connectors. You build extraction and transformation to the Product Bus schema, then load products through the catalog API.",
+    "footer": "Example sources, not built-in connectors. You build extraction and transformation to the Product Bus schema, then load products through the catalog API.",
+    "width": 1000,
+    "height": 320,
+    "body": "<defs><marker id=\"arrow\" viewBox=\"0 0 10 10\" refX=\"10\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto\"><path d=\"M 0 0 L 10 5 L 0 10 Z\" fill=\"#536174\"/></marker></defs><g fill=\"none\" stroke=\"#536174\" stroke-width=\"2\" stroke-linejoin=\"round\" marker-end=\"url(#arrow)\"><path d=\"M 360 56 H 440 V 140 H 520\"/><path d=\"M 360 160 H 520\"/><path d=\"M 360 264 H 440 V 180 H 520\"/><path d=\"M 700 160 H 820\"/></g><g fill=\"#ffffff\" stroke=\"#b8c2ce\" stroke-width=\"1.5\"><rect x=\"20\" y=\"16\" width=\"340\" height=\"80\" rx=\"8\"/><rect x=\"20\" y=\"120\" width=\"340\" height=\"80\" rx=\"8\"/><rect x=\"20\" y=\"224\" width=\"340\" height=\"80\" rx=\"8\"/></g><rect x=\"520\" y=\"120\" width=\"180\" height=\"80\" rx=\"8\" fill=\"#edf5ff\" stroke=\"#1864ab\" stroke-width=\"1.5\"/><rect x=\"820\" y=\"120\" width=\"160\" height=\"80\" rx=\"8\" fill=\"#edf5ff\" stroke=\"#1864ab\" stroke-width=\"1.5\"/><g font-family=\"system-ui\" text-anchor=\"middle\" fill=\"#20242b\"><text x=\"190\" y=\"48\" font-size=\"19\" font-weight=\"600\">PIM</text><text x=\"190\" y=\"75\" font-size=\"16\">(Product Information Management)</text><text x=\"190\" y=\"152\" font-size=\"19\" font-weight=\"600\">ERP</text><text x=\"190\" y=\"179\" font-size=\"16\">(Enterprise Resource Planning)</text><text x=\"190\" y=\"271\" font-size=\"19\" font-weight=\"600\">Other</text><text x=\"610\" y=\"153\" font-size=\"16\" font-weight=\"600\">Custom Integration</text><text x=\"610\" y=\"179\" font-size=\"16\">(Transform)</text><text x=\"900\" y=\"167\" font-size=\"20\" font-weight=\"600\">Catalog API</text></g><g font-family=\"system-ui\" font-size=\"15\" text-anchor=\"middle\" fill=\"#536174\"><text x=\"397\" y=\"44\">Extract</text><text x=\"397\" y=\"148\">Extract</text><text x=\"397\" y=\"287\">Extract</text><text x=\"760\" y=\"148\">Load</text></g>",
+    "showHeading": false,
+    "showFooter": false
+  },
+  "images": {
+    "light": {
+      "path": "docs/diagrams/etl-source-overview-light-483ce35d7f0857f4a238e9a862cdbf26954cc497ef1b5c059460db0c9cebe264.jpg",
+      "sha256": "483ce35d7f0857f4a238e9a862cdbf26954cc497ef1b5c059460db0c9cebe264",
+      "width": 2000,
+      "height": 640
+    },
+    "dark": {
+      "path": "docs/diagrams/etl-source-overview-dark-f680870b6b3311fee36f0432424cce7a7c07aba7bbdd3415b9567f01a77f0c5a.jpg",
+      "sha256": "f680870b6b3311fee36f0432424cce7a7c07aba7bbdd3415b9567f01a77f0c5a",
+      "width": 2000,
+      "height": 640
+    }
+  }
+}

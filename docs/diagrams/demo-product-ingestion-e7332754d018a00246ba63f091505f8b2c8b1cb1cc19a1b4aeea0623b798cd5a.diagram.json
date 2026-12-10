@@ -1,0 +1,51 @@
+{
+  "version": 2,
+  "type": "architecture",
+  "style": "helix-docs-v1",
+  "title": "Demo product ingestion",
+  "claim": "Load products through the catalog API.",
+  "alt": "Left to right: a source supplies products to a customer-built ETL mapper. The mapper transforms fields to the Product Bus schema and loads records through the catalog API into the Product Bus.",
+  "caption": "Demo Extract, Transform, Load (ETL) architecture. You build extraction and schema mapping. The Load arrow represents the catalog API.",
+  "mode": "static",
+  "nodes": [
+    {
+      "id": "source",
+      "label": "Source",
+      "kind": "external",
+      "column": 0,
+      "row": 1,
+      "focal": false
+    },
+    {
+      "id": "etl",
+      "label": "ETL mapper",
+      "kind": "component",
+      "column": 1,
+      "row": 1,
+      "focal": true
+    },
+    {
+      "id": "productbus",
+      "label": "Product Bus",
+      "kind": "store",
+      "column": 2,
+      "row": 1,
+      "focal": true
+    }
+  ],
+  "edges": [
+    {
+      "from": "source",
+      "to": "etl",
+      "label": "Extract",
+      "kind": "call"
+    },
+    {
+      "from": "etl",
+      "to": "productbus",
+      "label": "Load",
+      "kind": "call"
+    }
+  ],
+  "events": []
+}

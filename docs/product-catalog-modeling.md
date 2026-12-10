@@ -24,15 +24,15 @@ sources:
 
 # Product catalog modeling
 
-The Product Bus uses one unified product schema, `ProductBusEntry`. It does not enforce a fixed set of mutually exclusive product types. Instead, the structures present in a product record determine how it is modeled and, for bundles, how it is processed at checkout.
+The Product Bus uses one unified product schema, [`ProductBusEntry`](/schema-reference#productbusentry), rather than mutually exclusive product types. The structures in a record determine its model and, for bundles, its checkout behavior.
 
-The optional `type` field is a descriptive identifier such as `simple`, `configurable`, or `bundle`. Edge Commerce does not use it to select a schema shape or resolve bundle checkout behavior.
+The optional `type` field is a descriptive label, such as `simple`, `configurable`, or `bundle`. Use it for storefront presentation or external systems; Edge Commerce does not use it to select a schema shape or resolve bundles at checkout.
 
 ## Modeling patterns
 
 ### Standalone products
 
-A standalone product has no `variants` array and no non-empty `bundleItems` array. Its product SKU and price identify the purchasable item.
+A standalone product has no `variants` array and no non-empty `bundleItems` array. Its SKU and price identify the purchasable item.
 
 ```json
 {
@@ -48,11 +48,11 @@ A standalone product has no `variants` array and no non-empty `bundleItems` arra
 
 ### Products with variants
 
-A product with a `variants` array represents multiple purchasable SKU and option combinations under one parent product. The parent can declare the available `options`; each variant identifies its selected option values.
+A `variants` array represents multiple purchasable SKU and option combinations under one parent product. The parent can declare available `options`; each variant specifies its selected values.
 
-The Product Pipeline renders each variant as an Offer in the product page's automatically generated JSON-LD. The Product Bus does not require `type: "configurable"` for this behavior.
+The Product Pipeline renders each variant as an Offer in automatically generated JSON-LD, without requiring `type: "configurable"`.
 
-For example, this product has two purchasable color variants without declaring a `type`:
+This product has two purchasable color variants and no `type`:
 
 ```json
 {
@@ -88,19 +88,19 @@ For example, this product has two purchasable color variants without declaring a
 }
 ```
 
-For the complete field definitions, see [ProductBusVariant](/schema-reference#productbusvariant) and [ProductBusOption](/schema-reference#productbusoption).
+For complete field definitions, see [ProductBusVariant](/schema-reference#productbusvariant) and [ProductBusOption](/schema-reference#productbusoption).
 
 ### Bundle compositions
 
-A bundle product has a non-empty `bundleItems` array. Each entry represents a component that is fulfilled and evaluated for tax as part of the parent product. The bundle parent remains the product that the shopper adds to the cart and the line whose price is charged.
+A bundle has a non-empty `bundleItems` array. Each entry defines a component fulfilled and evaluated for tax as part of the parent product. The shopper adds the parent to the cart, and its line price is charged. See [Checkout behavior](#checkout-behavior) for component resolution and pricing requirements.
 
-Set `type: "bundle"` when it is useful to label the product for storefront presentation or external systems, but use `bundleItems` to model the composition. An empty `bundleItems` array is accepted as product data but is not processed as a bundle during checkout.
+You can label the product with `type: "bundle"`, but `bundleItems` defines its composition. An empty array is accepted as product data but is not processed as a bundle at checkout.
 
-A bundle can also have variants. For example, a bundle parent may offer a color selection while its component items are resolved from that selection. Bundle composition and product variants are therefore not mutually exclusive product types.
+Bundles can also have variants. For example, a parent can offer a color selection that determines its components; bundle composition and product variants are not mutually exclusive.
 
 #### Simple components
 
-A simple component provides its own SKU and price. The component's `price.final` is expressed in the parent line item's currency.
+A simple component provides its own SKU and price. Its `price.final` uses the parent line item's currency.
 
 ```json
 {
@@ -129,9 +129,9 @@ A simple component provides its own SKU and price. The component's `price.final`
 
 #### Configurable components
 
-A configurable component supplies a `variants` array rather than one fixed SKU. Each component variant declares the option pairs that select it. At order preview, the service matches those pairs with the parent line item's `selectedOptions` and requires exactly one matching component variant.
+A configurable component supplies a `variants` array instead of a fixed SKU. Each component variant declares option pairs. At order preview, the service matches those pairs against the parent line item's `selectedOptions`; exactly one component variant must match.
 
-The following bundle has color variants of its own. It always includes a blender and resolves the included cup to the selected color. The parent product's variant options use `value`; the nested bundle component's options use `name` to match the order item's selected value.
+This bundle has its own color variants. It always includes a blender and selects a cup in the chosen color. Parent product variant options use `value`; nested component variant options use `name` to match the order item's selected value.
 
 ```json
 {
@@ -191,7 +191,7 @@ The following bundle has color variants of its own. It always includes a blender
 }
 ```
 
-For the red selection, the storefront sends the parent variant and the selected option; it does not send the resolved component lines:
+For red, the storefront sends the parent variant and selected option, not resolved component lines:
 
 ```json
 {
@@ -203,23 +203,23 @@ For the red selection, the storefront sends the parent variant and the selected 
 }
 ```
 
-The service resolves `CUP-RED` for the second component. The resolved component prices are `100.00` and `20.00`, which add up to the parent line price of `120.00`.
+The service resolves the second component to `CUP-RED`. The component prices, `100.00` and `20.00`, sum to the parent line price of `120.00`.
 
-See [BundleItem](/schema-reference#bundleitem), [BundleItemVariant](/schema-reference#bundleitemvariant), and [SelectedOption](/schema-reference#selectedoption) for the complete shapes.
+For complete shapes, see [BundleItem](/schema-reference#bundleitem), [BundleItemVariant](/schema-reference#bundleitemvariant), and [SelectedOption](/schema-reference#selectedoption).
 
 ## Checkout behavior
 
-Storefronts submit the bundle parent as the order item. They must not calculate or submit the component lines: the service resolves them from the current Product Bus entry and replaces any client-supplied nested `bundleItems`.
+Storefronts submit the bundle parent as the order item. They must not calculate or submit component lines: the service resolves them from the current Product Bus entry, replacing any client-supplied nested `bundleItems`.
 
-The resolved component prices must add up to the parent order item's `price.final`. Each resolved component inherits the parent quantity and currency.
+Resolved component prices must sum to the parent order item's `price.final`. Each component inherits the parent's quantity and currency.
 
-Order previews and created orders retain the resolved component lines nested under the bundle parent. Those nested lines are not additional chargeable order items; the parent line remains the chargeable value. See [OrderItem](/schema-reference#orderitem) and [Estimates and cart totals](/estimates) for the order and estimate response shapes.
+Order previews and created orders retain the resolved lines under the bundle parent. These nested lines are not additional chargeable items. See [OrderItem](/schema-reference#orderitem) and [Estimates and cart totals](/estimates) for order and estimate response shapes.
 
 ## Rendering and structured data
 
-Bundle composition is available in Product Bus JSON data, but it is not expanded in the Product Pipeline's automatic JSON-LD. A bundle parent receives the same Product and Offer markup as another product; the generated markup does not list its `bundleItems` or their component prices.
+Bundle composition is available in Product Bus JSON, but the Product Pipeline does not expand it in automatic JSON-LD. The parent receives the same Product and Offer markup as other products, without listing `bundleItems` or component prices.
 
-Use the `jsonld` override only when another structured-data consumer requires a different JSON-LD document. It does not change the Product Bus model or checkout resolution. See [JSON-LD structured data](/rendering-guide#json-ld-structured-data) for the generated output and override behavior.
+Use the `jsonld` override only when another structured-data consumer needs a different JSON-LD document. It does not change the Product Bus model or checkout resolution. See [JSON-LD structured data](/rendering-guide#json-ld-structured-data) for generated output and override behavior.
 
 ## Next steps
 
