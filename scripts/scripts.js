@@ -145,10 +145,17 @@ function setColorScheme() {
   const { classList } = document.body;
   const hasScheme = classList.contains('light-theme') || classList.contains('dark-theme');
   if (hasScheme) return;
-  const scheme = matchMedia('(prefers-color-scheme: dark)').matches
-    ? 'dark-theme'
-    : 'light-theme';
+  const preference = matchMedia('(prefers-color-scheme: dark)');
+  let scheme = preference.matches ? 'dark-theme' : 'light-theme';
   classList.add(scheme);
+  preference.addEventListener('change', ({ matches }) => {
+    // The existing header switch persists explicit choices. Never override them
+    // or a body theme that another caller has explicitly changed.
+    if (localStorage.getItem('docket-theme') || !classList.contains(scheme)) return;
+    classList.remove(scheme);
+    scheme = matches ? 'dark-theme' : 'light-theme';
+    classList.add(scheme);
+  });
 }
 
 export async function loadPage() {

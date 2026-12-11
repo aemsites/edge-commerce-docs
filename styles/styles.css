@@ -621,3 +621,40 @@ html.invite-gated body > :not(dialog.invite-gate) {
   pointer-events: none;
   user-select: none;
 }
+
+/* Theme states are mutually exclusive. Older stylelint cannot calculate :where specificity. */
+/* stylelint-disable no-descending-specificity */
+
+/* Eager diagram fallback: never expose both alternatives while block JS/CSS loads. */
+main .diagram > :not(:first-child) {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  body:not(.light-theme, .dark-theme) main .diagram > :first-child:where(:not(:only-child)) {
+    display: none;
+  }
+
+  body:not(.light-theme, .dark-theme) main .diagram > :nth-child(2) {
+    display: block;
+  }
+}
+
+body.dark-theme main .diagram > :first-child:where(:not(:only-child)) {
+  display: none;
+}
+
+body.dark-theme main .diagram > :nth-child(2) {
+  display: block;
+}
+
+body main .diagram[data-fallback] > :nth-child(n) {
+  display: none;
+}
+
+body main .diagram[data-fallback="light"] > :first-child,
+body main .diagram[data-fallback="dark"] > :nth-child(2) {
+  display: block;
+}
+
+/* stylelint-enable no-descending-specificity */
