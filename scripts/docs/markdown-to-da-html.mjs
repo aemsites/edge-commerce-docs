@@ -4,6 +4,7 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { marked } from 'marked';
+import { diagramAssets, publicDiagramURL } from './diagram-assets.mjs';
 
 const ROOT = path.resolve(new URL('../..', import.meta.url).pathname);
 const DOCS_DIR = path.join(ROOT, 'docs');
@@ -19,6 +20,13 @@ function escapeHtml(value) {
 }
 
 const renderer = new marked.Renderer();
+const defaultImage = renderer.image;
+renderer.image = function image(token) {
+  if (token.href.startsWith('/docs/diagrams/')) {
+    return defaultImage.call(this, { ...token, href: publicDiagramURL(token.href.slice(1)) });
+  }
+  return defaultImage.call(this, token);
+};
 
 function rawCodeLanguage(lang) {
   return String(lang || 'markup').match(/\S+/)?.[0].toLowerCase() || 'markup';
@@ -156,7 +164,7 @@ function splitTableRow(line) {
 }
 
 function isSeparatorRow(line) {
-  return /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?$/.test(line.trim());
+  return /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?$/.test(line.trim());
 }
 
 // A block table is a GFM pipe table whose header row names the block: the first
@@ -225,7 +233,7 @@ function metadataBlock(frontmatter) {
   return `<div class="metadata">\n${renderedRows}\n  </div>`;
 }
 
-function renderDocument(markdown, frontmatter) {
+export function renderDocument(markdown, frontmatter) {
   const content = marked.parse(transformBlockTables(markdown));
   return '<body>\n'
     + '<header></header>\n'
@@ -285,12 +293,33 @@ async function writeHeaderFragment(manifest) {
 async function main() {
   await mkdir(OUT_DIR, { recursive: true });
   const manifest = [];
+  const diagrams = new Map();
 
   await writeHeaderFragment(manifest);
 
   for (const file of await markdownFiles()) {
     const source = await readFile(file, 'utf8');
     const [frontmatter, markdown] = parseFrontmatter(source);
+    for (const asset of await diagramAssets(markdown, ROOT)) {
+      const files = asset.files || [
+        { path: asset.path, bytes: asset.svg },
+        { path: asset.specPath, bytes: asset.spec },
+      ];
+      for (const file of files) {
+        const target = path.join(ROOT, '.da', file.path);
+        await mkdir(path.dirname(target), { recursive: true });
+        await writeFile(target, file.bytes);
+      }
+      if (asset.version === 3) {
+        diagrams.set(asset.specPath, {
+          version: 3, specPath: asset.specPath, spec: `.da/${asset.specPath}`, images: asset.images,
+        });
+      } else {
+        diagrams.set(asset.path, {
+          path: asset.path, specPath: asset.specPath, svg: `.da/${asset.path}`, spec: `.da/${asset.specPath}`,
+        });
+      }
+    }
     const stem = path.basename(file, '.md');
     const daPath = frontmatter.daPath || `/${stem === 'index' ? '' : stem}`;
     const sourcePath = daPathToSourcePath(daPath);
@@ -308,7 +337,8 @@ async function main() {
     });
   }
 
-  await writeFile(MANIFEST_PATH, `${JSON.stringify({ pages: manifest }, null, 2)}\n`);
+  const output = { pages: manifest, ...(diagrams.size ? { diagrams: [...diagrams.values()] } : {}) };
+  await writeFile(MANIFEST_PATH, `${JSON.stringify(output, null, 2)}\n`);
   process.stdout.write(`Generated ${manifest.length} DA HTML document(s) in .da\n`);
 }
 

@@ -2,6 +2,8 @@
 
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { preflightDiagrams } from './diagram-assets.mjs';
 
 const ROOT = path.resolve(new URL('../..', import.meta.url).pathname);
 const MANIFEST_PATH = path.join(ROOT, '.da', 'manifest.json');
@@ -9,14 +11,16 @@ const MANIFEST_PATH = path.join(ROOT, '.da', 'manifest.json');
 // Load a local .env (and .env.local) if present so local pushes can pick up
 // HLX_ADMIN_API_KEY without exporting it in the shell. Both files are
 // gitignored; existing shell env vars take precedence.
-for (const envFile of ['.env', '.env.local']) {
-  try {
-    process.loadEnvFile(path.join(ROOT, envFile));
-  } catch {
-    /* no env file — fine */
+function loadLocalEnv() {
+  for (const envFile of ['.env', '.env.local']) {
+    try {
+      process.loadEnvFile(path.join(ROOT, envFile));
+    } catch {
+      /* no env file — fine */
+    }
   }
 }
-
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) loadLocalEnv();
 const ORG = process.env.DA_ORG || 'aemsites';
 const SITE = process.env.DA_SITE || process.env.DA_REPO || 'edge-commerce-docs';
 // Helix 6 unified admin API. Content (source bus), preview, and publish all go
@@ -40,6 +44,7 @@ function resolveToken() {
 function mimeForPath(p) {
   if (p.endsWith('.json')) return 'application/json';
   if (p.endsWith('.svg')) return 'image/svg+xml';
+  if (p.endsWith('.jpg')) return 'image/jpeg';
   return 'text/html';
 }
 
@@ -84,14 +89,32 @@ async function uploadPage(page, token) {
   process.stdout.write(`Pushed ${page.html} -> /${page.sourcePath}\n`);
 }
 
+export async function uploadDiagrams(assets, token, send = request, { preview = true, publish = true } = {}) {
+  const headers = { 'x-auth-token': token };
+  for (const asset of assets) {
+    const base = `${API_HOST}/${ORG}/sites/${SITE}`;
+    await send(`${base}/source/${asset.path}`, {
+      method: 'PUT',
+      headers: { ...headers, 'Content-Type': mimeForPath(asset.path) },
+      body: asset.bytes,
+    });
+    if (preview) await send(`${base}/preview/${asset.path}`, { method: 'POST', headers });
+    if (publish) await send(`${base}/live/${asset.path}`, { method: 'POST', headers });
+  }
+}
 async function main() {
   const manifest = JSON.parse(await readFile(MANIFEST_PATH, 'utf8'));
+  const assets = await preflightDiagrams(manifest, ROOT, SHOULD_PUBLISH, !SKIP_PREVIEW);
+  if (assets.length && (ORG !== 'aemsites' || SITE !== 'edge-commerce-docs')) {
+    throw Error('Diagram delivery URLs are scoped to the canonical site.');
+  }
   const token = DRY_RUN ? 'dry-run-token' : resolveToken();
+  await uploadDiagrams(assets, token, request, { preview: !SKIP_PREVIEW, publish: SHOULD_PUBLISH });
   for (const page of manifest.pages) await uploadPage(page, token);
   process.stdout.write(`Processed ${manifest.pages.length} document(s) via ${API_HOST}\n`);
 }
 
-main().catch((error) => {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch((error) => {
   process.stderr.write(`${error.stack || error.message}\n`);
   process.exit(1);
 });

@@ -28,15 +28,20 @@ migration:
 
 # Promotions guide
 
-Edge Commerce promotions have two layers: catalog promotions that lower displayed product prices, and cart rules that apply automatic discounts at checkout. Both are managed through the Edge Commerce API and evaluated against the customer's shopping context at the appropriate point in the purchase flow.
+Edge Commerce has two promotion layers, both managed through the Edge Commerce API:
+
+- **Catalog promotions** lower displayed product prices at render time. Promotions with conditions are evaluated at cart/estimate time instead.
+- **Cart rules** apply automatic discounts during estimates, based on the cart's contents or value.
+
+Both layers are evaluated against the customer's shopping context during the purchase flow.
 
 ## Catalog promotions
 
-Catalog promotions define product-level price overrides grouped into named campaigns. Each campaign is a _promotion_ containing a set of _rules_, where each rule targets a specific product path and supplies the discounted price to use. When the pipeline serves a product page, JSON response, or product index, it evaluates the active catalog promotions for your site and applies the best matching rule to the product's `price.final`.
+Catalog promotions group product-level price overrides into named campaigns. Each campaign is a _promotion_ containing _rules_; each rule targets a product path and specifies a discounted price. When the pipeline serves a product page, JSON response, or product index, it evaluates the site's active catalog promotions and applies the best matching rule to `price.final`. These render-time overrides do not change stored product prices.
 
 ### Creating and updating catalog promotions
 
-Catalog promotions are stored as a single document per site and replaced in full with each write. Updating the catalog promotions triggers an immediate cache purge, so changes become effective without waiting for normal cache expiration.
+Catalog promotions are stored as one document per site. Each write replaces the entire document and triggers an immediate cache purge, so changes take effect without waiting for normal cache expiration. Both reads and writes require authentication.
 
 ```bash
 curl -X PUT "https://api.adobecommerce.live/{org}/sites/{site}/price-rules/catalog" \
@@ -60,7 +65,7 @@ curl -X PUT "https://api.adobecommerce.live/{org}/sites/{site}/price-rules/catal
   }'
 ```
 
-To read the current catalog promotions, use `GET` on the same endpoint. Authentication is required for both reads and writes.
+Use `GET` on the same endpoint to read the current catalog promotions.
 
 ### Promotion schema
 
@@ -71,15 +76,15 @@ The request body is a `CatalogPriceRules` object with a single `promotions` arra
 | `id` | string | Yes | Unique promotion identifier |
 | `name` | string | Yes | Human-readable promotion name |
 | `rules` | array | No | Price override rules (see below) |
-| `country` | string | No | ISO 3166-1 alpha-2 country code. When set, the promotion is only applied for requests from that country |
+| `country` | string | No | ISO 3166-1 alpha-2 country code. When set, the promotion applies only to requests from that country |
 | `locale` | string | No | Locale string (e.g., `"en-US"`). When set, limits the promotion to that locale |
-| `conditions` | object | No | When present, marks this as a conditional promotion evaluated at cart time rather than render time (see [Conditional promotions](#conditional-promotions)) |
+| `conditions` | object | No | Marks a conditional promotion evaluated at cart time rather than render time (see [Conditional promotions](#conditional-promotions)) |
 | `includedCouponTypes` | string[] | No | Coupon type IDs allowed on lines priced by this promotion |
 | `excludedCouponTypes` | string[] | No | Coupon type IDs blocked on lines priced by this promotion |
 | `includedCouponGroups` | string[] | No | Coupon type groups allowed on lines priced by this promotion |
 | `excludedCouponGroups` | string[] | No | Coupon type groups blocked on lines priced by this promotion |
 
-Coupon scope fields determine whether a coupon may combine with the promotion's price. At checkout, the line's lowest active promotion price remains charged, but a coupon may instead be computed against another active promotion price that allows it or the line's non-promotional price. Excluded coupon types take precedence over included types, followed by excluded groups and included groups. If an included type or group list is set, types not explicitly included are blocked. Without scope fields, coupons are allowed.
+Coupon scope fields determine whether a coupon may combine with the promotion's price. Precedence is: excluded coupon types, included types, excluded groups, then included groups. If an included type or group list is set, types not explicitly included are blocked. Without scope fields, coupons are allowed. For price selection when promotions overlap, see [How promotions apply during the purchase flow](#how-promotions-apply-during-the-purchase-flow).
 
 Each `CatalogPriceRule` within `rules`:
 
@@ -90,9 +95,9 @@ Each `CatalogPriceRule` within `rules`:
 | `enabled` | boolean | No | Whether the rule can apply. Defaults to enabled; set to `false` to disable the rule |
 | `start` | string | No | ISO 8601 timestamp. Rule is inactive before this time |
 | `end` | string | No | ISO 8601 timestamp. Rule is inactive after this time |
-| `variants` | object | No | Per-SKU price overrides. Keys are variant SKUs, values are `VariantPriceRule` objects (see below) |
+| `variants` | object | No | Per-SKU price overrides. Keys are variant SKUs; values are `VariantPriceRule` objects (see below) |
 
-`VariantPriceRule` within `variants`:
+Each `VariantPriceRule` within `variants`:
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
@@ -104,19 +109,20 @@ Each `CatalogPriceRule` within `rules`:
 
 ### How rules are selected and applied
 
-When the pipeline evaluates catalog promotions for a product, it finds the best active promotion rule for that product path across all promotions. A rule qualifies if its price is lower than the product's current `price.final` or if any of its active variant-specific prices are lower than the corresponding variants' current prices. Among qualifying rules, the one with the lowest product-level price wins.
+The pipeline selects the best active rule for a product path across all promotions. A rule qualifies if either:
 
-A rule is considered active when it is enabled and the current time falls within its optional `start`/`end` window. Rules without a `start` or `end` are always active. A rule is enabled unless `enabled` is explicitly `false`. The same rules apply to variant-specific price overrides. A rule's `start` and `end` boundaries are inclusive.
+- Its price is lower than the product's current `price.final`.
+- Any active variant-specific price is lower than the corresponding variant's current price.
 
-Variants not explicitly listed in `rule.variants` inherit the parent product's rule price if it is lower than their current price.
+Among qualifying rules, the one with the lowest product-level price wins. Variants not listed in `rule.variants` inherit the parent product's rule price if it is lower than their current price.
+
+A rule is active when it is enabled and the current time is within its optional `start`/`end` window. Rules are enabled unless `enabled` is explicitly `false`; rules with no time boundaries are always active when enabled. The same activation rules apply to variant-specific overrides. See [Date-limited promotions](#date-limited-promotions) for timestamp requirements and boundary behavior.
 
 ### Date-limited promotions
 
-Promotions that have `start` and `end` timestamps on their rules automatically become active and expire without any manual intervention. The pipeline evaluates the rule's active window at request time, so a rule that has not yet started or has already ended is never applied.
+Rules with `start` and `end` timestamps activate and expire automatically. The pipeline checks the window at request time: a rule is never applied before its start or after its end. Both boundaries are inclusive, so an enabled rule applies at the exact `start` timestamp through the exact `end` timestamp.
 
-Timestamps must include an explicit timezone offset — bare datetimes are not accepted. UTC (`Z`) is recommended for consistency since rule windows are evaluated against the server's UTC clock. If you need a rule to activate at a specific local business time, use the corresponding UTC offset (for example, `2026-06-01T08:00:00-05:00` for 8 AM US Central Standard Time).
-
-Both the start and end boundaries are inclusive. A rule applies at the exact `start` timestamp and remains active through the exact `end` timestamp, unless it is disabled.
+Timestamps must include an explicit timezone offset; bare datetimes are not accepted. Coordinated Universal Time (UTC), written as `Z`, is recommended because rule windows are evaluated against the server's UTC clock. For a local business time, use the corresponding UTC offset. For example, `2026-06-01T08:00:00-05:00` is 8 AM US Central Daylight Time.
 
 ```json
 {
@@ -135,7 +141,7 @@ Both the start and end boundaries are inclusive. A rule applies at the exact `st
 
 ### Country-scoped promotions
 
-A promotion with a `country` field is only applied when the request's resolved country matches. Requests without a country header are not matched against country-scoped promotions. Multiple country-specific promotions can coexist alongside global promotions.
+A promotion's `country` must match the request's resolved country. Requests without a country header do not match country-scoped promotions. Multiple country-specific promotions can coexist with global promotions.
 
 ```json
 {
@@ -157,13 +163,13 @@ A promotion with a `country` field is only applied when the request's resolved c
 
 ### Previewing promotions
 
-To preview how catalog promotions will look before activating them in production, send the `x-env: stage` request header to the pipeline. The pipeline loads promotions from a separate staging store and returns the adjusted prices without caching the response. This does not affect production traffic.
+To preview catalog promotions before activating them in production, send the `x-env: stage` request header to the pipeline. It loads promotions from a separate staging store and returns adjusted prices without caching the response. Production traffic is unaffected.
 
-On non-production environments, you can also use the `simulateDate` query parameter when time travel is enabled in the site configuration. This evaluates scheduled promotions and coupon expiry at the supplied time and returns the applied time as `simulatedAt`.
+In non-production environments, you can also use the `simulateDate` query parameter when time travel is enabled in the site configuration. This evaluates scheduled promotions and coupon expiry at the supplied time and returns that time as `simulatedAt`.
 
 ## Conditional promotions
 
-When a catalog promotion has a `conditions` object, it behaves differently. Rather than being applied at render time to lower displayed prices, a conditional promotion is evaluated at cart/estimate time. The typical use case is granting a free product when the cart meets a spending threshold. See [Estimates and cart totals](/estimates) for estimate-time discount behavior.
+A catalog promotion with a `conditions` object is evaluated at cart/estimate time, not at render time. A typical use is granting a free product when the cart meets a spending threshold. See [Estimates and cart totals](/estimates) for estimate-time discount behavior.
 
 ```json
 {
@@ -181,19 +187,19 @@ When a catalog promotion has a `conditions` object, it behaves differently. Rath
 }
 ```
 
-Conditional promotions can scope qualification to included or excluded products and categories. Disqualifying product or category conditions prevent the promotion from applying when any paid cart line matches them. Product scope takes precedence over category scope, and exclusions take precedence within each scope level.
+Conditional promotions can include or exclude products and categories when determining qualification. Product scope takes precedence over category scope; exclusions take precedence within each scope level. Separately, disqualifying product or category conditions prevent the promotion from applying if any paid cart line matches them.
 
-Only paid lines qualify: a line must have a submitted price greater than zero and a positive post-promotion line subtotal. Free-item lines do not count, qualify, or disqualify a promotion. The promotion qualifies only when at least one paid line is in scope and the subtotal of those in-scope lines meets `minimumSubtotal`. The threshold comparison is made against the scoped subtotal, not the full cart subtotal.
+A paid line must have both a submitted price greater than zero and a positive post-promotion line subtotal. Free-item lines do not count toward qualification and cannot qualify or disqualify a promotion. A promotion qualifies only when at least one paid line is in scope and those lines' subtotal meets `minimumSubtotal`. The threshold applies to the scoped subtotal, not the full cart subtotal.
 
-Only active rules can produce grants. A rule is enabled unless `enabled` is explicitly `false`, and its `start` and `end` timestamps are inclusive. A qualifying free-item grant includes the promotion's `minimumSubtotal` when that condition is set, allowing the storefront to show the threshold associated with the grant in the discount breakdown.
+Only active rules produce grants. Rules are enabled unless `enabled` is explicitly `false`, and their `start` and `end` timestamps are inclusive. When `minimumSubtotal` is set, a qualifying free-item grant includes it so the storefront can show the grant's threshold in the discount breakdown.
 
 ## Cart rules
 
-Cart rules are automatic discounts applied at checkout based on the contents or value of the customer's cart. Unlike catalog promotions (which lower the product's stored price), cart rules reduce the cart total at estimate time without changing product data.
+Cart rules automatically reduce the cart total at estimate time based on the cart's contents or value, without changing stored product data. Catalog promotions instead supply product-level price overrides, as described above; they do not lower stored product prices.
 
 ### Creating and updating cart rules
 
-Cart rules are stored as an array and replaced in full with each write.
+Cart rules are stored as an array. Each write replaces the entire array.
 
 ```bash
 curl -X PUT "https://api.adobecommerce.live/{org}/sites/{site}/price-rules/cart" \
@@ -216,7 +222,7 @@ curl -X PUT "https://api.adobecommerce.live/{org}/sites/{site}/price-rules/cart"
   ]'
 ```
 
-To read the current cart rules, use `GET` on the same endpoint. Authenticated reads return all rules. Unauthenticated reads with the `?active=true` query parameter return only currently active and enabled rules, which allows the storefront to display promotion banners without requiring API credentials.
+Use `GET` on the same endpoint to read cart rules. Authenticated reads return all rules. Unauthenticated reads with `?active=true` return only currently active and enabled rules, allowing storefronts to display promotion banners without API credentials.
 
 ```bash
 # Public read — returns active and enabled rules only
@@ -242,7 +248,7 @@ Each object in the array is a `CartPriceRule`:
 | `start` | string | No | ISO 8601 timestamp. Rule is inactive before this time |
 | `end` | string | No | ISO 8601 timestamp. Rule is inactive after this time |
 
-**Conditions** (`conditions` object):
+**Conditions** (`conditions` object; at least one condition is required):
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -252,9 +258,7 @@ Each object in the array is a `CartPriceRule`:
 | `requiredCategories` | string[] | Category identifiers that must be present in the cart |
 | `excludedCategories` | string[] | Category identifiers that must not be present in the cart |
 
-At least one condition must be specified.
-
-**Actions** (`actions` object):
+**Actions** (`actions` object; at least one action is required):
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -263,17 +267,23 @@ At least one condition must be specified.
 | `freeShipping` | boolean | Removes shipping charges when `true` |
 | `includedShippingTypes` | string[] | When set with `freeShipping`, limits free shipping to specific shipping type identifiers |
 
-At least one action must be specified.
-
 ### Stacking and priority
 
-When multiple enabled cart rules qualify for a cart, their priority values control evaluation order. Rules with lower priority numbers are evaluated first. All stackable rules that qualify are applied; a non-stackable rule is applied alone (other rules are suppressed).
+Qualifying, enabled cart rules are evaluated in ascending priority order: lower numbers first. All qualifying stackable rules apply; a non-stackable rule applies alone and suppresses other rules.
 
-Cart rules that list a coupon type ID in their `incompatibleTypes` array are automatically suppressed when a coupon of that type is active. When a non-stackable coupon is applied, all cart rules are suppressed regardless of their `incompatibleTypes` setting.
+A cart rule is suppressed when an active coupon's type ID appears in its `incompatibleTypes` array. A non-stackable coupon suppresses all cart rules, regardless of `incompatibleTypes`.
 
 ## How promotions apply during the purchase flow
 
-The estimate endpoint applies each discount layer in sequence. First, catalog promotion overrides lower the per-item prices. Second, coupon codes are validated and the best applicable combination is selected, including minimum-order checks against the post-promotion subtotal. Coupon pricing then follows the coupon type: the API either compares the coupon-adjusted regular price with the active sale price, applies the coupon to the sale price, or uses absolute product-list prices. When catalog promotions overlap, the cheapest combination wins: a coupon may be computed against another active promotion price that allows it or the line's non-promotional price, and the coupon contributes only savings beyond the line's charged price. A catalog promotion's coupon scope can prevent a coupon from combining with that promotion's price; when every otherwise eligible line is blocked and the coupon saves nothing on another available price, the coupon is rejected as not combinable with the promotion. Third, cart rules are evaluated — non-stackable coupon types suppress all rules, and incompatible type declarations remove specific rules. Finally, the remaining qualifying cart rules are applied, and the full discount breakdown is returned to the client. Catalog-promotion savings are already included in the subtotal and are not counted again in the additional discount total.
+The estimate endpoint applies discount layers in this order:
+
+1. **Catalog promotions:** Overrides lower per-item prices. These savings are already included in the subtotal and are not counted again in the additional discount total.
+2. **Coupons:** Codes are validated and the best applicable combination is selected. Minimum-order checks use the post-promotion subtotal. Depending on the coupon type, the API compares the coupon-adjusted regular price with the active sale price, applies the coupon to the sale price, or uses absolute product-list prices.
+3. **Cart rules:** Rules are evaluated using the [stacking and priority rules](#stacking-and-priority), including coupon suppression. The remaining qualifying rules are applied, and the full discount breakdown is returned to the client.
+
+When catalog promotions overlap, the cheapest combination wins. The line's lowest active promotion price remains charged, but a coupon may be calculated against another active promotion price that allows it or the line's non-promotional price. The coupon contributes only savings beyond the line's charged price.
+
+A promotion's [coupon scope](#promotion-schema) can prevent a coupon from combining with its price. If every otherwise eligible line is blocked and the coupon saves nothing on another available price, the coupon is rejected as not combinable with the promotion.
 
 ## Next steps
 

@@ -1,0 +1,13 @@
+main .diagram {
+  margin-block: 1.5rem;
+}
+
+main .diagram img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+main .diagram picture {
+  display: block;
+}

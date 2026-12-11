@@ -51,95 +51,100 @@ migration:
 
 ## Data ingestion and Extract, Transform, Load (ETL)
 
-Before you can use the Product Bus, you need to transform your product data from your source systems into the Product Bus format. This requires building an ETL process.
+Build an ETL process to convert source product data into the Product Bus format and load it through the Edge Commerce API.
+
+Before you begin, you need read access to the source product system, an admin session or service token with permission to write catalog data, and familiarity with the [product schema](/schema-reference#productbusentry) and your product path conventions.
 
 ### ETL process overview
 
-1. Extract: Retrieve product data from your source systems (Product Information Management (PIM), Enterprise Resource Planning (ERP), Commerce platform, or other databases)
-2. Transform: Convert your data format into the Product Bus schema (see [Schema Reference](/schema-reference#productbusentry) for complete reference)
-3. Load: Send transformed data to the [Edge Commerce API](/api-reference#create-or-update-a-product) using HTTP PUT requests for individual products or the bulk endpoint for batches
+| Diagram |
+| --- |
+| ![PIM (Product Information Management), ERP (Enterprise Resource Planning) and Other are example sources on the left. All feed Custom Integration (Transform), where you map products to the Product Bus schema, before loading through the Catalog API.](/docs/diagrams/etl-source-overview-light-483ce35d7f0857f4a238e9a862cdbf26954cc497ef1b5c059460db0c9cebe264.jpg) |
+| ![PIM (Product Information Management), ERP (Enterprise Resource Planning) and Other are example sources on the left. All feed Custom Integration (Transform), where you map products to the Product Bus schema, before loading through the Catalog API.](/docs/diagrams/etl-source-overview-dark-f680870b6b3311fee36f0432424cce7a7c07aba7bbdd3415b9567f01a77f0c5a.jpg) |
+
+1. **Extract:** Retrieve products from your Product Information Management (PIM) platform, Enterprise Resource Planning (ERP) system, commerce platform, or other databases.
+2. **Transform:** Map source data to the [Product Bus schema](/schema-reference#productbusentry).
+3. **Load:** Send transformed data to the [Edge Commerce API](/api-reference#create-or-update-a-product). Use HTTP `PUT` for individual products or the bulk endpoint for batches.
 
 ### Your responsibility
 
-You are responsible for building and maintaining the ETL process. Each organization has different source systems, data formats, and business requirements, so the ETL implementation is custom to your needs.
+You build and maintain the ETL process. Its implementation depends on your organization's source systems, data formats, and business requirements.
 
 ### Common ETL approaches
 
-Common approaches include scheduled batch jobs for nightly or periodic sync of full catalog or changed products, event-driven updates for real-time sync triggered by product changes in source systems, and hybrid approaches that combine batch sync for full catalog with event-driven updates for real-time changes.
+- **Scheduled batches:** Sync the full catalog or changed products nightly or at other intervals.
+- **Event-driven updates:** Sync in real time when products change in source systems.
+- **Hybrid:** Combine full-catalog batches with event-driven updates for real-time changes.
 
-Event-driven updates are the most efficient approach for ongoing product synchronization. Syncing your entire catalog on a schedule when nothing has changed wastes computing resources, increases processing time, and contributes to unnecessary CO2 emissions. By only syncing products when they actually change in your source systems, you reduce environmental impact while improving sync performance and keeping your catalog up-to-date in real-time.
+Event-driven updates are the most efficient approach for ongoing synchronization. Scheduled full-catalog syncs when nothing has changed use unnecessary computing resources, increase processing time, and contribute to unnecessary carbon dioxide emissions. Syncing only changed products reduces that environmental impact, improves sync performance, and keeps the catalog current in real time.
 
 ### ETL implementation considerations
 
 #### Map your source data fields
 
-[Map your source data fields to Product Bus schema fields](/schema-reference#productbusentry). Watch out for missing required fields like `sku`, `name`, and `path`, which cause API rejections. Avoid mapping the wrong source field to Product Bus fields. Don't use internal product codes instead of customer-facing SKUs. Don't ignore optional but important fields like `metaDescription` and `metaTitle` that affect SEO performance.
+[Map source fields to the Product Bus schema](/schema-reference#productbusentry). Missing required fields such as `sku`, `name`, and `path` cause API rejections. Check each mapping: use customer-facing SKUs rather than internal product codes, and include useful optional fields such as `metaDescription` and `metaTitle` that affect SEO.
 
-Map product identifiers consistently. Use `gtin` for a Global Trade Item Number (barcode), or `mpn` for a Manufacturer Part Number when no GTIN is available. Map merchant-defined category hierarchies to `productType`, for example `"Home > Kitchen > Blenders"`. If your catalog provides a Google product taxonomy category, map it to `googleProductCategory` as either its numeric taxonomy ID or full category path.
+Map identifiers consistently. Use `gtin` for a Global Trade Item Number (barcode), or `mpn` for a Manufacturer Part Number when no GTIN is available. Map merchant-defined category hierarchies to `productType`, for example `"Home > Kitchen > Blenders"`. Map a Google product taxonomy category to `googleProductCategory`, using its numeric taxonomy ID or full category path.
 
 #### Handle data type conversions
 
-Be careful with price formatting. Sending prices as strings (`"99.99"`) instead of properly formatted values is a common mistake. Also watch for inconsistent decimal precision for prices across products, which can cause display issues.
+Send `price.final` and `price.regular` as decimal strings, such as `"99.99"`, as defined in the [Product Bus price schema](/schema-reference#productbusprice). Keep decimal precision consistent across products to avoid display issues.
 
 #### Manage product images
 
-[Manage product images](/schema-reference#productbusmedia) using external URLs or pre-uploaded assets. Ensure all image URLs are publicly accessible from the internet, as internal CDN URLs that require authentication will fail. Handle missing images gracefully rather than sending null or broken URLs.
+Supply [product images](/schema-reference#productbusmedia) through external URLs or pre-uploaded assets. URLs must be publicly accessible; internal CDN URLs requiring authentication will fail. Handle missing images without sending null or broken URLs. See [Image handling](#image-handling) for validation checks.
 
 #### Transform pricing and variant data
 
-Transform [pricing](/schema-reference#productbusprice), inventory, and [variant data](/schema-reference#productbusvariant). Currency codes must match ISO 4217 standards (use "USD" not "dollars"). Make sure to correctly distinguish between regular price and final/sale price, and verify that availability status accurately reflects inventory (avoid showing out-of-stock items as available).
+Transform [pricing](/schema-reference#productbusprice), inventory, and [variants](/schema-reference#productbusvariant). Use ISO 4217 currency codes such as `"USD"`, not `"dollars"`. Distinguish regular prices from final/sale prices, and map availability accurately so out-of-stock items are not shown as available.
 
-For variants that are not yet available, map `availabilityDate` as an ISO 8601 date. Map variant-level `gtin` or `mpn` when identifiers differ from the parent product.
+For variants not yet available, map `availabilityDate` as an ISO 8601 date. Map variant-level `gtin` or `mpn` when identifiers differ from the parent product.
 
 #### Handle multi-store configurations
 
-Handle [multi-language and multi-store configurations](/multi-store). Pay close attention to path structures, as incorrect store or locale codes in paths are a frequent source of issues. Create separate entries with correct paths for each store rather than duplicating products. Ensure language translations are consistent within each product (don't mix languages), and update product paths when your store structure changes.
+For [multi-language and multi-store configurations](/multi-store), use the correct store and locale codes in product paths. Create separate entries with the correct paths for each store rather than accidental duplicates. Keep each product's translations consistent without mixing languages, and update paths when the store structure changes.
 
 #### Implement error handling
 
-Implement [error handling and retry logic](/api-reference#error-handling). Never assume all requests succeeded. Always check HTTP status codes. Implement retry logic for temporary failures like network timeouts and rate limits. Log failed products with enough detail for debugging and recovery, and consider implementing a dead letter queue for products that consistently fail validation.
-
-Once your ETL process is in place, you can begin ingesting products into the Product Bus.
+Implement [error handling and retries](/api-reference#error-handling). Check every request's HTTP status rather than assuming success. Retry temporary failures such as network timeouts and rate limits. Log failed products with enough detail for debugging and recovery, and consider a dead letter queue for products that repeatedly fail validation.
 
 ## Verifying your ETL pipeline
 
-Since the ETL process is entirely under your control, it's critical to validate that your implementation correctly transforms and loads product data. This section outlines verification steps to ensure data quality and catch common integration issues.
+Validate transformation and loading before production, then monitor data quality throughout the product lifecycle.
 
 ### Pre-production validation
 
-Before deploying your ETL to production, verify each aspect of the transformation:
+Check each part of the transformation before deploying your ETL to production.
 
 #### Schema compliance
 
-Validate all required fields are present (`sku`, `name`, `path`). Verify data types match the schema (numbers for prices, strings for names, arrays for images). Check that image URLs are absolute and publicly accessible, and confirm currency codes follow [ISO 4217](https://www.iso.org/iso-4217-currency-codes.html) standards.
+Confirm that required fields (`sku`, `name`, `path`) are present and data types match the schema, including strings for names, decimal strings for prices, and arrays for images. Check that image URLs are absolute and publicly accessible and that currency codes follow [ISO 4217](https://www.iso.org/iso-4217-currency-codes.html).
 
 #### Field mapping accuracy
 
-Compare source data with Product Bus output for a sample of products. Verify prices, descriptions, and attributes map to correct fields. Check that HTML content renders correctly (no escaped entities, proper markup), and ensure variant relationships are preserved (parent-child SKU linkage).
+Compare a sample of source products with the transformed Product Bus output. Check prices, descriptions, and attributes against their intended fields. Verify that HTML renders with proper markup and no escaped entities, and that parent-child SKU relationships are preserved for variants.
 
 #### Image handling
 
-Verify all image URLs are publicly accessible via HTTP `GET`. Test with products that have missing images to ensure graceful handling, and confirm HTTPS is used for all image URLs.
+Test every image URL with HTTP `GET` to confirm public access, and verify that all URLs use HTTPS. Include products with missing images to test graceful handling.
 
 #### Multi-store and localization
 
-Verify path structure matches your store and locale hierarchy. Check that localized content uses the correct language for each store view, ensure products don't accidentally duplicate across stores, and test with store/locale combinations that have special characters in paths.
+Check paths against the store and locale hierarchy, confirm that each store view uses the correct language, and look for accidental product duplication across stores. Test store/locale combinations with special characters in their paths.
 
 ### Production monitoring
 
-After deploying your ETL, continuously monitor for data quality issues.
+Continuously monitor the deployed ETL for data quality issues:
 
-**API response monitoring:** Track HTTP status codes for all API requests and set up alerts for elevated error rates (400, 401, 403, 404, 500 responses). Log failed requests with full request/response bodies for debugging, and monitor API latency to detect performance degradation.
-
-**Data quality checks:** Randomly sample products via the API and verify field accuracy. Check that product updates flow through within expected timeframes, verify that deleted products are removed from the Product Bus, and monitor for duplicate SKUs across different paths.
-
-**Index verification:** Confirm products appear in the product index within 10 minutes of creation. Verify indexed fields match your `productIndexerConfig` mapping, check that products with `"robots": "noindex"` are excluded from the index, and monitor sitemap generation for completeness. After changing index configuration, reprocess unchanged products with the API's force-update option so they are re-indexed.
-
-**End-to-end testing:** Periodically test the full flow from source system through ETL to Product Bus to rendered page. Verify rendered HTML includes correct metadata and JSON-LD structured data, check that product pages render correctly on staging and production domains, and test that cache invalidation works when products are updated.
+- **API responses:** Track status codes for every request and alert on elevated rates of `400`, `401`, `403`, `404`, and `500` responses. Log failed requests with full request/response bodies for debugging. Monitor API latency for performance degradation.
+- **Data quality:** Randomly sample products through the API and check field accuracy. Verify that updates arrive within expected timeframes and deleted products are removed from the Product Bus. Monitor for duplicate SKUs across different paths.
+- **Indexes:** Confirm products appear in the product index within 10 minutes of creation. Check indexed fields against `productIndexerConfig`, verify that products with `"robots": "noindex"` are excluded, and monitor sitemap completeness. After changing index configuration, use the API's force-update option to reprocess unchanged products so they are re-indexed.
+- **End-to-end behavior:** Periodically test the full flow from source system through ETL and Product Bus to the rendered page. Check HTML metadata and JSON-LD structured data, page rendering on both staging and production domains, and cache invalidation after product updates.
 
 ### Common validation tools
 
-**API testing:**
+Use API requests to check stored data and index inclusion:
+
 ```bash
 # Verify product was created correctly
 curl -H "Authorization: Bearer {your-api-key}" \
@@ -149,9 +154,16 @@ curl -H "Authorization: Bearer {your-api-key}" \
 curl "https://main--{site}--{org}.aem.network/{store}/{locale}/index.json" | grep "{sku}"
 ```
 
-Build a script that fetches a sample of products from your source system, runs them through your ETL transformation, sends individual products to the Edge Commerce API via PUT or batches to the bulk endpoint via POST, then verifies via GET request that stored data matches expected output. Run this validation daily or after every ETL deployment.
+Build a validation script that:
 
-Use the bulk endpoint at `POST /{org}/sites/{site}/catalog` with an object containing an `items` array:
+1. Fetches a sample of products from the source system.
+2. Runs them through the ETL transformation.
+3. Sends individual products to the API with `PUT`, or batches with `POST`.
+4. Reads stored products with `GET` and compares them with the expected output.
+
+Run this validation daily or after every ETL deployment.
+
+For bulk loading, send an object with an `items` array to `POST /{org}/sites/{site}/catalog`:
 
 ```bash
 curl -X POST \
@@ -169,11 +181,11 @@ curl -X POST \
   }'
 ```
 
-The endpoint accepts up to 50 products per request. Every item is validated before products are saved. If any item is invalid, the request is rejected and no products in the batch are saved. A successful response contains a `results` array with one result for each submitted product, including products that were unchanged.
+The endpoint accepts up to 50 products per request. It validates every item before saving any products; if any item is invalid, the request is rejected and no products in that batch are saved. A successful response has a `results` array with one result per submitted product, including unchanged products.
 
-Test bulk operations with realistic product counts and verify your ETL respects the 50 products per request limit. Do not use `delete: true` in bulk requests, because bulk deletion is not currently available. Monitor memory usage and processing time for large batches, and test retry logic by intentionally triggering rate limits. Load test at realistic intervals and rates, so you don't waste resources or exceed quotas. Overzealous testing can lead to unnecessary costs and quota violations.
+Test bulk operations with realistic product counts and confirm that the ETL respects the 50-product request limit. Do not set `delete: true` or `?delete=true` in upsert requests. Either one switches the request to [bulk deletion](/api-reference#bulk-deletion).
 
-By implementing these verification steps, you can catch integration issues early and maintain high data quality throughout the product lifecycle.
+Monitor memory usage and processing time for large batches. Test retry logic by intentionally triggering rate limits. Load test at realistic intervals and rates to avoid wasting resources, exceeding quotas, or incurring unnecessary costs.
 
 ## Next steps
 
