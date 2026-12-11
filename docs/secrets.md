@@ -14,8 +14,8 @@ sourceFormat: markdown
 sources:
   helix-commerce-api:
     version: "v2.52.2"
-    lastReviewedCommit: "6eb5029"
-    lastContentCommit: "b95c8fa"
+    lastReviewedCommit: "f8030ce"
+    lastContentCommit: "f8030ce"
 ---
 
 # Secrets store

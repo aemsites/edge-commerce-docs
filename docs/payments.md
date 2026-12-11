@@ -6,7 +6,7 @@ editorial:
   success: "The reader can name the action a flow returns (redirect, review or complete), explain why the amount is computed on the server, and identify which secret file each flow uses"
 title: "Payments overview"
 description: "The payment flow, supported providers, and how payment initiation works."
-tags: "idempotency, webhooks, shared credentials, payment initiation safety, order review"
+tags: "idempotency, webhooks, shared credentials, payment initiation safety, order review, callback URLs, cache control"
 daPath: "/checkout/payments/overview"
 status: new
 managed: true
@@ -14,8 +14,8 @@ sourceFormat: markdown
 sources:
   helix-commerce-api:
     version: "v2.52.2"
-    lastReviewedCommit: "6eb5029"
-    lastContentCommit: "c564649"
+    lastReviewedCommit: "f8030ce"
+    lastContentCommit: "f8030ce"
 ---
 
 # Payments overview
@@ -39,7 +39,9 @@ Payment builds on the order estimate flow:
 2. **Order creation**: the order is created with its locked-in estimates. The customer agrees to pay.
 3. **Payment initiation**: the storefront initiates payment for the order, naming the provider. The API loads the provider's credentials from the secrets store, computes the amount from the stored order (never from client input), and returns the next step for the customer.
 4. **Customer completes payment**: for redirect-based providers, the customer is sent to the provider's hosted page to enter payment details. Card data never passes through the storefront or the API.
-5. **Verification and confirmation**: the provider returns the result, and the API verifies it directly with the provider. For standard flows, payment is captured and the order state is updated before the customer is redirected to the configured success or cancel URL. For PayPal order-review flows, capture is deferred until the customer explicitly confirms the order on the storefront review page.
+5. **Verification and confirmation**: the provider returns the result, and the API verifies it directly with the provider. For Chase, the provider can return the customer through a configured callback URL before the API processes the result. For standard flows, payment is captured and the order state is updated before the customer is redirected to the configured success or cancel URL. For PayPal order-review flows, capture is deferred until the customer explicitly confirms the order on the storefront review page.
+
+Payment callback route responses, including errors, include `Cache-Control: no-store`. If a storefront or CDN proxy handles these routes, it must preserve this behavior. Caching a redirect or error can break the payment-session return for that customer.
 
 ### Next-step actions
 

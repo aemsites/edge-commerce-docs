@@ -15,8 +15,8 @@ sourceFormat: markdown
 sources:
   helix-commerce-api:
     version: "unknown"
-    lastReviewedCommit: "6eb5029"
-    lastContentCommit: "6eb5029"
+    lastReviewedCommit: "f8030ce"
+    lastContentCommit: "f8030ce"
 ---
 
 # List site orders
