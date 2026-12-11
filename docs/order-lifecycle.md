@@ -6,7 +6,7 @@ editorial:
   success: "The reader can order the API calls for a guest checkout, name the order state after each step, and explain why the estimate token and idempotency keys are required"
 title: "Order lifecycle"
 description: "How carts become orders, payments, confirmations, and journal entries."
-tags: "estimate tokens, email, safeguards, order states, idempotency, guest checkout, customer order history, recaptcha, friendly order ids, discount allocation, replay safety, checkout failure outcomes, coupon stacking, coupon usage, paypal express, session capabilities, catalog promotions, bundle composition, promotion testing, simulateDate"
+tags: "estimate tokens, email, safeguards, order states, idempotency, guest checkout, customer order history, recaptcha, friendly order ids, discount allocation, replay safety, checkout failure outcomes, coupon stacking, coupon usage, paypal express, session capabilities, catalog promotions, bundle composition, promotion testing, simulateDate, callback URLs"
 daPath: "/orders/lifecycle"
 status: new
 managed: true
@@ -14,8 +14,8 @@ sourceFormat: markdown
 sources:
   helix-commerce-api:
     version: "v2.52.2"
-    lastReviewedCommit: "6eb5029"
-    lastContentCommit: "6eb5029"
+    lastReviewedCommit: "f8030ce"
+    lastContentCommit: "f8030ce"
 ---
 
 # Order lifecycle
@@ -406,7 +406,7 @@ See [Payments overview](/checkout/payments/overview) for provider-specific payme
 
 ## Payment result handling
 
-Redirect-based providers move the order to `payment_processing` when initiation succeeds. The provider then redirects to an API callback URL. The callback verifies the payment with the provider before updating the order.
+Redirect-based providers move the order to `payment_processing` when initiation succeeds. The provider then redirects to its configured callback URL. The callback verifies the payment with the provider before updating the order.
 
 PayPal Express validates the approved PayPal order status and amount against the stored order total before capture. A mismatch is cancelled without capturing payment.
 

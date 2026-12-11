@@ -7,7 +7,7 @@ editorial:
   success: "The secrets write returns 204 and initiating a chase payment for a pending test order returns a redirect action to the hosted page"
 title: "Chase payments"
 description: "Configuration schema for the Chase Payment Solutions provider."
-tags: "google pay, apple pay, installments, avs checks, checkout"
+tags: "google pay, apple pay, installments, avs checks, checkout, callback URLs"
 daPath: "/checkout/payments/chase"
 status: new
 managed: true
@@ -15,8 +15,8 @@ sourceFormat: markdown
 sources:
   helix-commerce-api:
     version: "v2.52.2"
-    lastReviewedCommit: "6eb5029"
-    lastContentCommit: "6eb5029"
+    lastReviewedCommit: "f8030ce"
+    lastContentCommit: "f8030ce"
 ---
 
 # Chase payments
@@ -67,6 +67,8 @@ curl -X PUT "https://api.adobecommerce.live/{org}/sites/{site}/secrets/payments-
 | `maxUserRetries` | number | How many times the customer can retry card entry on the hosted page (0–10) before Chase redirects to the cancel URL |
 | `templateUrl` | string (HTTPS) | URL of a merchant-hosted template used to brand the Chase hosted page |
 | `safetechMerchantId` | string | Enables Chase SafeTech fraud screening. When set, Chase runs fraud rules and can decline a transaction before approval. Omit to disable |
+| `callbackReturnUrl` | string (HTTPS) | Overrides the default API callback URL for successful payment returns. Must be a valid HTTPS URL. The signed `sessionId` is added as a query parameter. Set this to a storefront URL that proxies the API's Chase return route when the browser should remain on the storefront origin |
+| `callbackCancelUrl` | string (HTTPS) | Overrides the default API callback URL for cancelled or failed payment returns. Must be a valid HTTPS URL. The signed `sessionId` is added as a query parameter. Set this to a storefront URL that proxies the API's Chase cancel route when the browser should remain on the storefront origin |
 
 > The schema also defines several fields reserved for future capabilities (Orbital Gateway credentials such as `username`, `password`, `merchantId`, `terminalId`, `bin`, `avsUrl`, and `orbitalEndpoint`, plus `enabled`, `title`, and `language`). Configure them only when your implementation requires the corresponding wallet or Orbital feature.
 
