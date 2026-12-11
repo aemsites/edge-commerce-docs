@@ -14,7 +14,7 @@ sourceFormat: markdown
 sources:
   helix-commerce-api:
     version: "v2.56.0"
-    lastReviewedCommit: "f8030ce"
+    lastReviewedCommit: "6d14d58"
     lastContentCommit: "1c6fd97"
   helix-mixer:
     version: "v1.6.1"

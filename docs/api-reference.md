@@ -15,8 +15,8 @@ sourceFormat: markdown
 sources:
   helix-commerce-api:
     version: "v2.52.2"
-    lastReviewedCommit: "f8030ce"
-    lastContentCommit: "326cbff"
+    lastReviewedCommit: "6d14d58"
+    lastContentCommit: "6d14d58"
   helix-mixer:
     version: "v1.6.1"
     lastReviewedCommit: "b8acff4"
@@ -539,6 +539,8 @@ curl "https://api.adobecommerce.live/{org}/sites/{site}/catalog"
 `POST /{org}/sites/{site}/cache`
 
 Triggers bulk CDN cache purges for a list of products. This is useful for manually invalidating cached product pages when needed.
+
+Product purges target only the extensionless and `.json` product path keys. Authored-content cache keys are excluded because they are purged when authored content is published. This reduces CDN purge quota usage.
 
 **Request headers:**
 
