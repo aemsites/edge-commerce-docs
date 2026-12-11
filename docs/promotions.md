@@ -122,9 +122,7 @@ A rule is active when it is enabled and the current time is within its optional 
 
 Rules with `start` and `end` timestamps activate and expire automatically. The pipeline checks the window at request time: a rule is never applied before its start or after its end. Both boundaries are inclusive, so an enabled rule applies at the exact `start` timestamp through the exact `end` timestamp.
 
-Timestamps must include an explicit timezone offset; bare datetimes are not accepted. Coordinated Universal Time (UTC), written as `Z`, is recommended because rule windows are evaluated against the server's UTC clock. For a local business time, use the corresponding UTC offset. The existing example is `2026-06-01T08:00:00-05:00` for “8 AM US Central Standard Time.”
-
-> The example's offset and timezone label conflict: US Central Standard Time is UTC−06:00, while the timestamp specifies UTC−05:00. Confirm the intended local time before using it.
+Timestamps must include an explicit timezone offset; bare datetimes are not accepted. Coordinated Universal Time (UTC), written as `Z`, is recommended because rule windows are evaluated against the server's UTC clock. For a local business time, use the corresponding UTC offset. For example, `2026-06-01T08:00:00-05:00` is 8 AM US Central Daylight Time.
 
 ```json
 {

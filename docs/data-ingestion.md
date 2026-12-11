@@ -88,9 +88,7 @@ Map identifiers consistently. Use `gtin` for a Global Trade Item Number (barcode
 
 #### Handle data type conversions
 
-Check price formatting and keep decimal precision consistent across products to avoid display issues.
-
-> **Price-format conflict:** The original guidance calls sending prices as strings (`"99.99"`) a mistake and recommends numbers during schema validation. The [Product Bus price schema](/schema-reference#productbusprice) and the pinned API schema instead define `final` and `regular` as decimal strings. Resolve this conflict before implementing price conversion or validation.
+Send `price.final` and `price.regular` as decimal strings, such as `"99.99"`, as defined in the [Product Bus price schema](/schema-reference#productbusprice). Keep decimal precision consistent across products to avoid display issues.
 
 #### Manage product images
 
@@ -120,7 +118,7 @@ Check each part of the transformation before deploying your ETL to production.
 
 #### Schema compliance
 
-Confirm that required fields (`sku`, `name`, `path`) are present and data types match the schema, including strings for names and arrays for images. Resolve the [price-format conflict](#handle-data-type-conversions) before validating prices. Check that image URLs are absolute and publicly accessible and that currency codes follow [ISO 4217](https://www.iso.org/iso-4217-currency-codes.html).
+Confirm that required fields (`sku`, `name`, `path`) are present and data types match the schema, including strings for names, decimal strings for prices, and arrays for images. Check that image URLs are absolute and publicly accessible and that currency codes follow [ISO 4217](https://www.iso.org/iso-4217-currency-codes.html).
 
 #### Field mapping accuracy
 
@@ -185,9 +183,7 @@ curl -X POST \
 
 The endpoint accepts up to 50 products per request. It validates every item before saving any products; if any item is invalid, the request is rejected and no products in that batch are saved. A successful response has a `results` array with one result per submitted product, including unchanged products.
 
-Test bulk operations with realistic product counts and confirm that the ETL respects the 50-product request limit. Do not use `delete: true` in these bulk requests.
-
-> **Bulk-deletion availability conflict:** This guide states that bulk deletion is not currently available, but the pinned API descriptor includes a bulk-delete operation. Implementation alone does not establish customer availability. Keep the restriction above until availability is confirmed.
+Test bulk operations with realistic product counts and confirm that the ETL respects the 50-product request limit. Do not set `delete: true` or `?delete=true` in upsert requests. Either one switches the request to [bulk deletion](/api-reference#bulk-deletion).
 
 Monitor memory usage and processing time for large batches. Test retry logic by intentionally triggering rate limits. Load test at realistic intervals and rates to avoid wasting resources, exceeding quotas, or incurring unnecessary costs.
 

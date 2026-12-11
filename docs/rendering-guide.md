@@ -136,7 +136,7 @@ With `extension: ".html"`, the fallback path `/products/my-product` becomes `/pr
 
 #### Filtering
 
-Entries with `filters.noindex: true` are excluded. This is an index-entry filter, not a `ProductBusEntry` field to add directly to product data. See the [Product Indexing Guide](/indexing) for indexing and filtering configuration.
+Products whose `metadata.robots` value contains `noindex` are excluded. The indexer records this as `filters.noindex: true` on the index entry. It is not a `ProductBusEntry` field to add directly to product data. See the [Product Indexing Guide](/indexing) for indexing and filtering configuration.
 
 #### Example sitemap output
 
@@ -260,7 +260,7 @@ The object has `@context: "https://schema.org"` and `@type: "Product"`. Product 
 - `weight`: A schema.org `QuantitativeValue`.
 - `aggregateRating`: Generated when the checks below pass.
 
-Weight requires a numeric value and a supported unit. It uses UN/CEFACT unit codes: `kg`→`KGM`, `g`→`GRM`, `lb`→`LBR`, `oz`→`ONZ`, preserving the original unit string in `unitText`.
+Weight requires a numeric value and a supported unit. It uses UN/CEFACT unit codes: `kg`→`KGM`, `g`→`GRM`, `lb`→`LBR`, `oz`→`ONZ`, preserving the original unit string in `unitText` so storefronts can map the value back to the Product Bus unit.
 
 Provide `aggregateRating` to generate an AggregateRating node:
 
@@ -298,7 +298,7 @@ Each Offer has `@type: "Offer"` and these fields when supplied:
 - `availability`: A schema.org URL, such as `"https://schema.org/InStock"`.
 - `itemCondition`: A schema.org URL.
 
-`shippingDetails` is emitted when `shippingDimensions` supplies at least one valid measurement. This schema.org `OfferShippingDetails` object contains `weight` from `shippingDimensions.weight`, plus `height`, `width`, and `depth` from the corresponding numeric fields. Weight uses the codes above; dimension codes are `cm`→`CMT`, `mm`→`MMT`, and `in`→`INH`. Variant Offers inherit the parent's `shippingDimensions` only when they have no object of their own.
+`shippingDetails` is emitted when `shippingDimensions` supplies at least one valid measurement. This schema.org `OfferShippingDetails` object contains `weight` from `shippingDimensions.weight`, plus `height`, `width`, and `depth` from the corresponding numeric fields. Weight uses the codes above; dimension codes are `cm`→`CMT`, `mm`→`MMT`, and `in`→`INH`. Variant Offers inherit the parent's `shippingDimensions` only when they have no object of their own. This keeps shipping details on each variant Offer, where Google merchant listings expect them.
 
 `priceSpecification` is added when currency is present, both parsed prices are non-zero, and final is lower than regular. Its price is numeric:
 
@@ -407,12 +407,10 @@ The pipeline requests authored HTML from the corresponding AEM Edge Delivery sit
 
 For merge order, see [Product content section](#product-content-section) and [HTML head metadata](#html-head-metadata).
 
-To distinguish explicit metadata from generated values, the pipeline compares:
+AEM Edge Delivery generates a page title and description when none is authored. To tell these apart from explicit values, the pipeline compares the page title with the page's headings, paragraphs, and block names, and compares the description with the excerpt generated from the first paragraph of at least 10 words. This has two side effects:
 
-- The served title with page headings, paragraphs, and block names, including possible title suffixes.
-- The description with the generated page excerpt.
-
-An explicit value identical to a generated fallback may be treated as generated. Paragraphs with icons or hard line breaks can also prevent recognition of a generated description.
+- An explicit title is ignored when it matches a heading, paragraph, or block name on the page, or starts with one followed by a space. Matching ignores case. An explicit description identical to the generated excerpt is also ignored.
+- If the excerpt's source paragraph contains an icon or a hard line break, the generated description is not recognized. It is treated as explicit and replaces the Product Bus description.
 
 ### Authoring product content
 
