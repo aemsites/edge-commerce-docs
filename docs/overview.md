@@ -52,7 +52,12 @@ Edge Commerce moves product data from commerce systems, Product Information Mana
 
 ### System architecture
 
-Five main components make up the architecture: product data storage, the Edge Commerce API, Product Pipeline, Product Indexer, and AEM Network. Customer-built ETL processes connect commerce systems to Edge Commerce. AEM Network routes incoming requests to Edge Delivery content or Product Pipeline according to URL patterns. Product Indexer creates searchable indexes and merchant feeds from stored product data.
+The diagram separates catalog publishing from storefront serving. A customer-built ETL process sends product data through the Edge Commerce API to Product Bus. After writes, the API schedules asynchronous indexing for configured indexes, and Product Indexer prepares index and merchant feed data. For storefront requests, the customer's CDN serves cached responses or forwards requests to AEM Network, which routes them by URL pattern to Edge Delivery Services or Product Pipeline. Product Pipeline renders responses from product data or prepared index and feed data; its HTML pages can also include optional authored AEM content.
+
+| Diagram |
+| --- |
+| ![Two lanes show Edge Commerce. In the publishing lane, source systems pass through customer-built ETL and the Edge Commerce API into Product Bus. The API schedules asynchronous indexing for configured indexes, producing index and feed data. In the serving lane, a shopper request passes through the customer CDN and AEM Network to Product Pipeline or Edge Delivery Services. Product Pipeline reads product data, index and feed data, and optional authored AEM content. It serves HTML with JSON-LD, product JSON, index.json, sitemap.xml, and merchant-center-feed.xml.](/docs/diagrams/edge-commerce-overview-light-843c0ef71eb5602e6a990a66125787aa49eea6bb33cde009dc71f1b67582620f.jpg) |
+| ![Two lanes show Edge Commerce. In the publishing lane, source systems pass through customer-built ETL and the Edge Commerce API into Product Bus. The API schedules asynchronous indexing for configured indexes, producing index and feed data. In the serving lane, a shopper request passes through the customer CDN and AEM Network to Product Pipeline or Edge Delivery Services. Product Pipeline reads product data, index and feed data, and optional authored AEM content. It serves HTML with JSON-LD, product JSON, index.json, sitemap.xml, and merchant-center-feed.xml.](/docs/diagrams/edge-commerce-overview-dark-059402eb677e03e48b442b0e940c6e4dde795191490a4f1fce94283385bda23d.jpg) |
 
 ### Key components
 

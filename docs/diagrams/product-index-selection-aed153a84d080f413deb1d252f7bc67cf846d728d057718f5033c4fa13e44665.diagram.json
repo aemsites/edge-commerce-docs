@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "spec": {
+    "version": 4,
+    "type": "svg",
+    "style": "helix-docs-v1",
+    "mode": "static",
+    "title": "How a product finds its index",
+    "claim": "Matching tagged indexes take precedence over path-based fallback.",
+    "alt": "A product add or update checks whether indexTags match registered tagged indexes. If yes, every matching tagged index is selected and no path-based index is selected. Otherwise, the closest registered path-based index is selected by walking from the product directory toward the root. If none exists, the product is not indexed. Target selection does not bypass output filters or size limits. Tagged index creation requires the experimental flag and Adobe direction.",
+    "caption": "Select every matching tagged index; otherwise use the closest path-based index. With no match, the product is not indexed.",
+    "footer": "Target selection is separate from output filtering and size limits.",
+    "width": 900,
+    "height": 860,
+    "body": "<defs><marker id=\"arrow\" markerWidth=\"10\" markerHeight=\"8\" refX=\"9\" refY=\"4\" orient=\"auto\" markerUnits=\"userSpaceOnUse\"><path d=\"M0 0 L9 4 L0 8 Z\" fill=\"#536174\"/></marker></defs><g fill=\"none\" stroke=\"#536174\" stroke-width=\"1.5\" marker-end=\"url(#arrow)\"><path d=\"M290 80 V140\"/><path d=\"M450 220 H590\"/><path d=\"M290 300 V355\"/><path d=\"M290 445 V490\"/><path d=\"M450 560 H590\"/><path d=\"M290 630 V685\"/></g><g font-family=\"system-ui\" font-size=\"16\" fill=\"#536174\"><text x=\"512\" y=\"205\" text-anchor=\"middle\">Yes</text><text x=\"309\" y=\"334\">No</text><text x=\"512\" y=\"545\" text-anchor=\"middle\">Yes</text><text x=\"309\" y=\"665\">No</text></g><rect x=\"140\" y=\"20\" width=\"300\" height=\"60\" rx=\"20\" fill=\"#f8f8f8\" stroke=\"#dadada\" stroke-width=\"1\"/><polygon points=\"290,140 450,220 290,300 130,220\" fill=\"#f8f8f8\" stroke=\"#0367e0\" stroke-width=\"1\"/><rect x=\"590\" y=\"164\" width=\"280\" height=\"112\" rx=\"20\" fill=\"#f8f8f8\" stroke=\"#dadada\" stroke-width=\"1\"/><rect x=\"140\" y=\"355\" width=\"300\" height=\"90\" rx=\"8\" fill=\"#f8f8f8\" stroke=\"#dadada\" stroke-width=\"1\"/><polygon points=\"290,490 450,560 290,630 130,560\" fill=\"#f8f8f8\" stroke=\"#dadada\" stroke-width=\"1\"/><rect x=\"590\" y=\"510\" width=\"280\" height=\"100\" rx=\"20\" fill=\"#f8f8f8\" stroke=\"#dadada\" stroke-width=\"1\"/><rect x=\"140\" y=\"685\" width=\"300\" height=\"60\" rx=\"20\" fill=\"#f8f8f8\" stroke=\"#dadada\" stroke-width=\"1\"/><g font-family=\"system-ui\" fill=\"#20242b\" text-anchor=\"middle\"><text x=\"290\" y=\"57\" font-size=\"19\" font-weight=\"600\">Product added or updated</text><text x=\"290\" y=\"201\" font-size=\"18\" font-weight=\"600\"><tspan x=\"290\" dy=\"0\">Any registered tagged</tspan><tspan x=\"290\" dy=\"25\">indexes match the</tspan><tspan x=\"290\" dy=\"25\">product's indexTags?</tspan></text><text x=\"730\" y=\"197\" font-size=\"19\" font-weight=\"600\"><tspan x=\"730\" dy=\"0\">Select every matching</tspan><tspan x=\"730\" dy=\"26\">tagged index</tspan></text><text x=\"730\" y=\"252\" font-size=\"15\" fill=\"#536174\">Do not select a path-based index</text><text x=\"290\" y=\"386\" font-size=\"18\" font-weight=\"600\">Find the closest path-based index</text><text x=\"290\" y=\"412\" font-size=\"15\" fill=\"#536174\"><tspan x=\"290\" dy=\"0\">Walk from the product directory</tspan><tspan x=\"290\" dy=\"20\">toward the site root</tspan></text><text x=\"290\" y=\"554\" font-size=\"18\" font-weight=\"600\"><tspan x=\"290\" dy=\"0\">Registered path-based</tspan><tspan x=\"290\" dy=\"25\">index found?</tspan></text><text x=\"730\" y=\"550\" font-size=\"19\" font-weight=\"600\"><tspan x=\"730\" dy=\"0\">Select that one</tspan><tspan x=\"730\" dy=\"26\">path-based index</tspan></text><text x=\"290\" y=\"722\" font-size=\"19\" font-weight=\"600\">Product is not indexed</text></g><g font-family=\"system-ui\" font-size=\"15\" fill=\"#536174\"><text x=\"50\" y=\"789\">Tagged index creation requires the tagIndexSplitting experimental flag.</text><text x=\"50\" y=\"812\">Use the flag only when directed by Adobe. Output filters and size limits still apply.</text></g>",
+    "showHeading": false,
+    "showFooter": false
+  },
+  "images": {
+    "light": {
+      "path": "docs/diagrams/product-index-selection-light-1155c8bc76b70cbf8adf46345bd49963eb6788191ff0cab21b5241ef326156be.jpg",
+      "sha256": "1155c8bc76b70cbf8adf46345bd49963eb6788191ff0cab21b5241ef326156be",
+      "width": 1800,
+      "height": 1720
+    },
+    "dark": {
+      "path": "docs/diagrams/product-index-selection-dark-cc9a6816de107672bafbe06189d61f2450eb66d42472645ecf3bcd446c13e6fd.jpg",
+      "sha256": "cc9a6816de107672bafbe06189d61f2450eb66d42472645ecf3bcd446c13e6fd",
+      "width": 1800,
+      "height": 1720
+    }
+  }
+}

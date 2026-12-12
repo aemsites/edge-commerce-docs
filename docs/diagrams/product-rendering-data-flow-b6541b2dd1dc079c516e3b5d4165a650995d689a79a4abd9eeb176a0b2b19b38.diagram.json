@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "spec": {
+    "version": 4,
+    "type": "svg",
+    "style": "helix-docs-v1",
+    "mode": "static",
+    "title": "From product data to rendered HTML",
+    "claim": "Authored content enriches HTML; JSON-LD uses separate product controls.",
+    "alt": "Product Bus fields and authored AEM content feed HTML rendering. Explicit authored metadata takes precedence for matching keys in the HTML head. The body includes product name, price and media, then product description followed by authored content, then variant sections when present. Descriptions accept HTML or plain text. A separate Product Bus branch generates JSON-LD in the HTML head; authored title and description overrides do not automatically change it. jsonldExtensions shallow-merges generated data, while a non-empty jsonld replaces it.",
+    "caption": "HTML metadata and body content merge authored enrichment with product data. JSON-LD uses product fields and its own override and extension controls.",
+    "footer": "Arrows show data flow, not execution order.",
+    "width": 1160,
+    "height": 770,
+    "body": "<defs><marker id=\"arrow\" markerWidth=\"8\" markerHeight=\"8\" refX=\"7\" refY=\"4\" orient=\"auto\"><path d=\"M0 0 L8 4 L0 8 Z\" fill=\"#536174\"/></marker></defs><g fill=\"none\" stroke=\"#536174\" stroke-width=\"1.5\" marker-end=\"url(#arrow)\"><path d=\"M320 100 H380 V190 H410\"/><path d=\"M320 310 H360 V260 H410\"/><path d=\"M680 200 H740 V150 H790\"/><path d=\"M680 270 H730 V340 H790\"/><path d=\"M40 100 H20 V630 H410\"/></g><g fill=\"#f8f8f8\" stroke=\"#dadada\" stroke-width=\"1\"><rect x=\"40\" y=\"40\" width=\"280\" height=\"120\" rx=\"12\"/><rect x=\"40\" y=\"250\" width=\"280\" height=\"120\" rx=\"12\"/><rect x=\"410\" y=\"150\" width=\"270\" height=\"160\" rx=\"12\"/><rect x=\"790\" y=\"70\" width=\"330\" height=\"160\" rx=\"12\"/><rect x=\"790\" y=\"280\" width=\"330\" height=\"260\" rx=\"12\"/><rect x=\"410\" y=\"570\" width=\"710\" height=\"160\" rx=\"12\" stroke=\"#0367e0\"/></g><g font-family=\"system-ui\" fill=\"#20242b\"><text x=\"60\" y=\"74\" font-size=\"20\" font-weight=\"600\">Product Bus</text><text x=\"60\" y=\"105\" font-size=\"15\">Product fields and metadata</text><text x=\"60\" y=\"134\" font-size=\"14\" font-family=\"monospace\">jsonld / jsonldExtensions</text><text x=\"60\" y=\"284\" font-size=\"20\" font-weight=\"600\">Authored AEM content</text><text x=\"60\" y=\"315\" font-size=\"15\">Explicit head metadata</text><text x=\"60\" y=\"343\" font-size=\"15\">Main content</text><text x=\"432\" y=\"187\" font-size=\"13\" fill=\"#536174\">PRODUCT PIPELINE</text><text x=\"432\" y=\"225\" font-size=\"20\" font-weight=\"600\">HTML rendering</text><text x=\"432\" y=\"259\" font-size=\"15\">Merge metadata;</text><text x=\"432\" y=\"283\" font-size=\"15\">append authored content.</text><text x=\"812\" y=\"105\" font-size=\"20\" font-weight=\"600\">HTML head metadata</text><text x=\"812\" y=\"139\" font-size=\"15\">Explicit authored values win</text><text x=\"812\" y=\"163\" font-size=\"15\">for matching metadata keys.</text><text x=\"812\" y=\"199\" font-size=\"13\" fill=\"#536174\">Title/description detection caveats apply.</text><text x=\"812\" y=\"316\" font-size=\"20\" font-weight=\"600\">HTML body</text><text x=\"812\" y=\"342\" font-size=\"13\" fill=\"#536174\">Within main, in document order</text><text x=\"812\" y=\"373\" font-size=\"15\">1. Product name, price and media</text><text x=\"812\" y=\"406\" font-size=\"15\">2. Product description, if present</text><text x=\"832\" y=\"427\" font-size=\"13\" fill=\"#536174\">HTML or plain text</text><text x=\"812\" y=\"460\" font-size=\"15\">3. Authored main content, if present</text><text x=\"812\" y=\"493\" font-size=\"15\">4. Variant sections, if present</text><text x=\"832\" y=\"514\" font-size=\"13\" fill=\"#536174\">Variant name, price and images</text><text x=\"432\" y=\"607\" font-size=\"20\" font-weight=\"600\">JSON-LD (in HTML head)</text><text x=\"432\" y=\"640\" font-size=\"15\">Generated from product fields, not authored HTML title/description.</text><text x=\"432\" y=\"675\" font-size=\"14\" font-family=\"monospace\">jsonldExtensions</text><text x=\"585\" y=\"675\" font-size=\"15\">: shallow-merge generated properties.</text><text x=\"432\" y=\"701\" font-size=\"14\" font-family=\"monospace\">jsonld</text><text x=\"488\" y=\"701\" font-size=\"15\">: non-empty value replaces generated JSON-LD; extensions ignored.</text><text x=\"50\" y=\"584\" font-size=\"14\" fill=\"#536174\">Separate structured-data branch</text><text x=\"50\" y=\"606\" font-size=\"14\" fill=\"#536174\">Product fields + JSON-LD controls</text></g>",
+    "showHeading": false,
+    "showFooter": false
+  },
+  "images": {
+    "light": {
+      "path": "docs/diagrams/product-rendering-data-flow-light-b4837f6d418821f691b08968fa7ccfb891142302f2e5210e4fcd0581ba1284dd.jpg",
+      "sha256": "b4837f6d418821f691b08968fa7ccfb891142302f2e5210e4fcd0581ba1284dd",
+      "width": 2320,
+      "height": 1540
+    },
+    "dark": {
+      "path": "docs/diagrams/product-rendering-data-flow-dark-844e398687231b8383720ac62cb918ea94c9d52b47466e08d255d3bf21d5187d.jpg",
+      "sha256": "844e398687231b8383720ac62cb918ea94c9d52b47466e08d255d3bf21d5187d",
+      "width": 2320,
+      "height": 1540
+    }
+  }
+}

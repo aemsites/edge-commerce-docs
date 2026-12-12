@@ -59,8 +59,8 @@ Before you begin, you need read access to the source product system, an admin se
 
 | Diagram |
 | --- |
-| ![PIM (Product Information Management), ERP (Enterprise Resource Planning) and Other are example sources on the left. All feed Custom Integration (Transform), where you map products to the Product Bus schema, before loading through the Catalog API.](/docs/diagrams/etl-source-overview-light-483ce35d7f0857f4a238e9a862cdbf26954cc497ef1b5c059460db0c9cebe264.jpg) |
-| ![PIM (Product Information Management), ERP (Enterprise Resource Planning) and Other are example sources on the left. All feed Custom Integration (Transform), where you map products to the Product Bus schema, before loading through the Catalog API.](/docs/diagrams/etl-source-overview-dark-f680870b6b3311fee36f0432424cce7a7c07aba7bbdd3415b9567f01a77f0c5a.jpg) |
+| ![PIM (Product Information Management), ERP (Enterprise Resource Planning) and Other are example sources on the left. All feed Custom Integration (Transform), where you map products to the Product Bus schema, before loading through the Catalog API.](/docs/diagrams/etl-source-overview-light-b3910a5c5237b7fcf78146aba146a35c73ae021194353bbe7ce1fa3caf7919b0.jpg) |
+| ![PIM (Product Information Management), ERP (Enterprise Resource Planning) and Other are example sources on the left. All feed Custom Integration (Transform), where you map products to the Product Bus schema, before loading through the Catalog API.](/docs/diagrams/etl-source-overview-dark-ff10eb76bbf4e1c46153dd7e14f328b6d468496c5b33cacac5d86a2beeda49bd.jpg) |
 
 1. **Extract:** Retrieve products from your Product Information Management (PIM) platform, Enterprise Resource Planning (ERP) system, commerce platform, or other databases.
 2. **Transform:** Map source data to the [Product Bus schema](/schema-reference#productbusentry).
