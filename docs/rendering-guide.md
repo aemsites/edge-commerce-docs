@@ -70,16 +70,16 @@ https://www.example.com/us/en/products/t1000-blender.json
 
 ### 3. Product indexes
 
-Searchable, paginated catalog data for frontend search, filtering, and catalog management. The Product Indexer asynchronously maintains two indexes as products change: a configurable product index for frontend applications and a Google Shopping-compatible merchant feed for advertising.
+Searchable, paginated catalog data supports frontend search, filtering, and catalog management. As products change, the Product Indexer asynchronously maintains two indexes: a configurable product index for frontend applications and a Google Shopping-compatible merchant feed for advertising.
 
 ```text
 https://www.example.com/us/en/index.json
 https://www.example.com/us/en/index.json?limit=50&offset=0
 ```
 
-Your site's `public` config controls which product properties are extracted and indexed. Results are sorted deterministically by SKU for consistent pagination; responses include `total`, `offset`, and `limit`.
+Your site's `public` config controls which product properties are extracted and indexed. Results are sorted by product path, with each product followed by its variant rows; responses include `total`, `offset`, and `limit`.
 
-For configuration, property path syntax, access patterns, and troubleshooting, see the [Product Indexing Guide](/indexing).
+See the [Product Indexing Guide](/indexing) for configuration, property path syntax, access patterns, and troubleshooting.
 
 ### 4. Merchant feeds
 
@@ -89,7 +89,7 @@ Google Shopping-compatible feeds are generated automatically from Product Bus da
 https://www.example.com/us/en/merchant-center-feed.xml
 ```
 
-Replace `index.json` with `merchant-center-feed.xml` at the same index location. For example, `/us/en/index.json` corresponds to `/us/en/merchant-center-feed.xml`.
+Use `merchant-center-feed.xml` at the index location: `/us/en/index.json`, for example, corresponds to `/us/en/merchant-center-feed.xml`.
 
 The feed includes title, description, price, images, and availability, plus these fields when present in feed data:
 
@@ -97,9 +97,9 @@ The feed includes title, description, price, images, and availability, plus thes
 - `g:availability_date`: Future availability.
 - `g:additional_image_link`: One element per additional image.
 
-Relative primary and additional image URLs become absolute URLs; existing HTTP and HTTPS URLs are preserved. For the effect of active catalog promotions, see [Catalog price rules](#catalog-price-rules).
+Relative primary and additional image URLs become absolute; existing HTTP and HTTPS URLs are preserved. See [Catalog price rules](#catalog-price-rules) for the effect of active promotions.
 
-Submit the feed URL directly to Google Merchant Center. For field extraction and configuration, see the [Product Indexing Guide](/indexing#merchant-feed-configuration).
+Submit the feed URL directly to Google Merchant Center. See the [Product Indexing Guide](/indexing#merchant-feed-configuration) for field extraction and configuration.
 
 ### 5. XML sitemaps
 
@@ -109,7 +109,7 @@ The pipeline transforms Product Index data into standard sitemap XML so search e
 https://www.example.com/us/en/sitemap.xml
 ```
 
-Replace `index.json` with `sitemap.xml` at the same index location. Entries follow the URL resolution and filtering rules below.
+Use `sitemap.xml` at the index location. Entries follow the URL resolution and filtering rules below.
 
 #### Configuration
 
@@ -126,7 +126,7 @@ Configure sitemaps with `productSitemapConfig` in your site's `public.json`:
 
 `lastmod` formats the `<lastmod>` element using [Day.js format tokens](https://day.js.org/docs/en/display/format). Examples include `"YYYY-MM-DD"` for an ISO date (2025-12-01) and `"YYYY-MM-DDTHH:mm:ssZ"` for an ISO datetime with timezone. Dates are formatted in UTC. The element is omitted if this option is unset or the entry has no valid `lastModified` value.
 
-`extension` defaults to an empty string. It applies only to URLs built from `path`; see [URL resolution logic](#url-resolution-logic).
+`extension` defaults to an empty string and applies only to URLs built from `path`; see [URL resolution logic](#url-resolution-logic).
 
 #### URL resolution logic
 
@@ -136,7 +136,7 @@ With `extension: ".html"`, the fallback path `/products/my-product` becomes `/pr
 
 #### Filtering
 
-Products whose `metadata.robots` value contains `noindex` are excluded. The indexer records this as `filters.noindex: true` on the index entry. It is not a `ProductBusEntry` field to add directly to product data. See the [Product Indexing Guide](/indexing) for indexing and filtering configuration.
+Products whose `metadata.robots` value contains `noindex` are excluded. The indexer records this as `filters.noindex: true` on the index entry, not as a [`ProductBusEntry`](/schema-reference#productbusentry) field to add directly to product data. See the [Product Indexing Guide](/indexing) for indexing and filtering configuration.
 
 #### Example sitemap output
 
@@ -156,7 +156,7 @@ Products whose `metadata.robots` value contains `noindex` are excluded. The inde
 
 #### Using the sitemap
 
-Submit the URL in Google Search Console under Search Console → Sitemaps, or in the Sitemaps section of Bing Webmaster Tools. You can also reference it in robots.txt:
+Submit the URL under Search Console → Sitemaps in Google Search Console, or in the Sitemaps section of Bing Webmaster Tools. You can also reference it in robots.txt:
 
 ```text
 Sitemap: https://www.example.com/us/en/sitemap.xml
@@ -164,11 +164,16 @@ Sitemap: https://www.example.com/us/en/sitemap.xml
 
 ## Data rendering locations
 
-The following sections map Product Bus properties to their HTML output.
+These sections map Product Bus properties to HTML output.
+
+| Diagram |
+| --- |
+| ![Product Bus fields and authored AEM content feed HTML rendering. Explicit authored metadata takes precedence for matching keys in the HTML head. The body includes product name, price and media, then product description followed by authored content, then variant sections when present. Descriptions accept HTML or plain text. A separate Product Bus branch generates JSON-LD in the HTML head; authored title and description overrides do not automatically change it. jsonldExtensions shallow-merges generated data, while a non-empty jsonld replaces it.](/docs/diagrams/product-rendering-data-flow-light-b4837f6d418821f691b08968fa7ccfb891142302f2e5210e4fcd0581ba1284dd.jpg) |
+| ![Product Bus fields and authored AEM content feed HTML rendering. Explicit authored metadata takes precedence for matching keys in the HTML head. The body includes product name, price and media, then product description followed by authored content, then variant sections when present. Descriptions accept HTML or plain text. A separate Product Bus branch generates JSON-LD in the HTML head; authored title and description overrides do not automatically change it. jsonldExtensions shallow-merges generated data, while a non-empty jsonld replaces it.](/docs/diagrams/product-rendering-data-flow-dark-844e398687231b8383720ac62cb918ea94c9d52b47466e08d255d3bf21d5187d.jpg) |
 
 ### HTML `<head>` metadata
 
-Before rendering the head, the pipeline merges explicitly authored metadata into Product Bus metadata. Authored values take precedence over matching keys. Title and description names are resolved case-insensitively; empty values count as unset.
+Before rendering the head, the pipeline merges explicitly authored metadata into Product Bus metadata. Authored values override matching keys. Title and description names are resolved case-insensitively; empty values count as unset.
 
 | Element | Source, in precedence order |
 |---------|-----------------------------|
@@ -178,7 +183,7 @@ Before rendering the head, the pipeline merges explicitly authored metadata into
 | `<meta name="sku">` | Product SKU |
 | `<meta name="type">` | Product type, when provided |
 
-A truncated product description ends with `...`. A generated authored-page title never replaces the product title; a generated authored-page description is used only when Product Bus supplies no description. To override product values, set title and description metadata explicitly. See [How it works](#how-it-works) under Dual content sources for generated-value detection and its caveats.
+A truncated product description ends with `...`. A generated authored-page title never replaces the product title, and a generated authored-page description is used only when Product Bus supplies no description. To override product values, set title and description metadata explicitly. See [How it works](#how-it-works) under Dual content sources for generated-value detection and its caveats.
 
 #### Open Graph tags
 
@@ -206,9 +211,9 @@ See [Meta image](/schema-reference#meta-image) for product-write requirements.
 
 #### Custom metadata
 
-Except for specially handled title, description, and hreflang keys, `metadata` properties become `<meta>` tags with the key as `name`. If a generated `meta[name]` already has that name, compared case-insensitively, its content is replaced rather than duplicated. For example, `metadata["twitter:card"]` replaces the generated card value.
+Except for specially handled title, description, and hreflang keys, `metadata` properties become `<meta>` tags with the key as `name`. A matching generated `meta[name]` has its content replaced rather than duplicated; names are compared case-insensitively. For example, `metadata["twitter:card"]` replaces the generated card value.
 
-Open Graph tags use `property`, not `name`, so this replacement rule does not apply to them. For their title, description, and default social image, use the fields described under [Open Graph tags](#open-graph-tags).
+This replacement rule does not apply to Open Graph tags, which use `property`, not `name`. For their title, description, and default social image, use the fields under [Open Graph tags](#open-graph-tags).
 
 #### Hreflang alternate links
 
@@ -260,7 +265,7 @@ The object has `@context: "https://schema.org"` and `@type: "Product"`. Product 
 - `weight`: A schema.org `QuantitativeValue`.
 - `aggregateRating`: Generated when the checks below pass.
 
-Weight requires a numeric value and a supported unit. It uses UN/CEFACT unit codes: `kg`→`KGM`, `g`→`GRM`, `lb`→`LBR`, `oz`→`ONZ`, preserving the original unit string in `unitText` so storefronts can map the value back to the Product Bus unit.
+[Weight](/schema-reference#productbusweight) requires a numeric value and a supported unit. It uses UN/CEFACT unit codes: `kg`→`KGM`, `g`→`GRM`, `lb`→`LBR`, `oz`→`ONZ`. The original unit string is preserved in `unitText` so storefronts can map the value back to the Product Bus unit.
 
 Provide `aggregateRating` to generate an AggregateRating node:
 
@@ -287,7 +292,7 @@ HTML head metadata and JSON-LD use different sources: authored HTML title or des
 
 #### Offer objects
 
-Each variant in a non-empty `variants` array becomes an Offer; otherwise, the product becomes a single Offer. A bundle's `bundleItems` neither creates component Offers nor otherwise changes generated JSON-LD. See [Product catalog modeling](/product-catalog-modeling#rendering-and-structured-data) for bundle checkout behavior.
+Each [variant](/schema-reference#productbusvariant) in a non-empty `variants` array becomes an Offer; otherwise, the product becomes a single Offer. A bundle's `bundleItems` neither creates component Offers nor otherwise changes generated JSON-LD. See [Product catalog modeling](/product-catalog-modeling#rendering-and-structured-data) for bundle checkout behavior.
 
 Each Offer has `@type: "Offer"` and these fields when supplied:
 
@@ -298,7 +303,7 @@ Each Offer has `@type: "Offer"` and these fields when supplied:
 - `availability`: A schema.org URL, such as `"https://schema.org/InStock"`.
 - `itemCondition`: A schema.org URL.
 
-`shippingDetails` is emitted when `shippingDimensions` supplies at least one valid measurement. This schema.org `OfferShippingDetails` object contains `weight` from `shippingDimensions.weight`, plus `height`, `width`, and `depth` from the corresponding numeric fields. Weight uses the codes above; dimension codes are `cm`→`CMT`, `mm`→`MMT`, and `in`→`INH`. Variant Offers inherit the parent's `shippingDimensions` only when they have no object of their own. This keeps shipping details on each variant Offer, where Google merchant listings expect them.
+`shippingDetails` is emitted when [`shippingDimensions`](/schema-reference#shippingdimensions) supplies at least one valid measurement. This schema.org `OfferShippingDetails` object contains `weight` from `shippingDimensions.weight`, plus `height`, `width`, and `depth` from the corresponding numeric fields. Weight uses the codes above; dimension codes are `cm`→`CMT`, `mm`→`MMT`, and `in`→`INH`. Variant Offers inherit the parent's `shippingDimensions` only when they have no object of their own. This places shipping details on each variant Offer, where Google merchant listings expect them.
 
 `priceSpecification` is added when currency is present, both parsed prices are non-zero, and final is lower than regular. Its price is numeric:
 
@@ -315,7 +320,7 @@ Each Offer has `@type: "Offer"` and these fields when supplied:
 
 #### Custom override
 
-A non-empty `jsonld` field on the Product Bus entry replaces auto-generated JSON-LD. `jsonldExtensions` does not apply to this override.
+A non-empty [`jsonld` field](/schema-reference#custom-json-ld-override) on the Product Bus entry replaces auto-generated JSON-LD. `jsonldExtensions` does not apply to this override.
 
 #### JSON-LD extensions
 
@@ -353,14 +358,12 @@ The Product gains `award` and the supplied `aggregateRating`; the `T1000-RED` Of
 
 ### HTML `<body>` content
 
-The body contains the sections below.
-
 #### Main product section
 
 The main section includes:
 
 - An `<h1>` containing `name`.
-- Price display: `{final} ({regular})`, with regular struck through, when `price.final < price.regular`; otherwise, `{final}` only.
+- Price display: `${final} (${regular})`, with regular struck through, when the parsed numeric final price is lower than the parsed numeric regular price; otherwise, `${final}` only. The renderer prefixes both values with a literal `$`, regardless of `price.currency`. If `price` is absent, no price is rendered.
 - A media gallery with each image rendered as an optimized picture element, using its `url`, `label`, and `title` from `images`. If a media entry has `video`, a video link appears below its image.
 
 Before rendering product and variant images, the pipeline incorporates each media entry's `filename`, when present: `./media_{hash}.{ext}` becomes `./media_{hash}/{filename}.{ext}`. See [ProductBusMedia](/schema-reference#productbusmedia) for filename requirements.
@@ -381,7 +384,7 @@ Variant sections expose these attributes so JavaScript can identify and manipula
 |-----------|--------|
 | `data-sku` | Variant `sku` |
 | `data-{option-id}` | One per entry in the variant's `options` array; the ID is slugified (lowercase, special characters removed), and the value is the option's `value`, e.g., `data-color="red"` or `data-size="large"` |
-| `data-uid` | Option `uid`, when present |
+| `data-uid` | The last non-null option `uid` in the variant's `options` array; omitted if none is present |
 
 ### Custom fields
 
@@ -391,7 +394,7 @@ See an [example of generated HTML for a product with variants](https://github.co
 
 ## Dual content sources
 
-The pipeline combines commerce data and authored enrichment from two sources.
+The pipeline enriches commerce data with authored content from two sources.
 
 ### Product Bus (primary source)
 
@@ -407,7 +410,7 @@ The pipeline requests authored HTML from the corresponding AEM Edge Delivery sit
 
 For merge order, see [Product content section](#product-content-section) and [HTML head metadata](#html-head-metadata).
 
-AEM Edge Delivery generates a page title and description when none is authored. To tell these apart from explicit values, the pipeline compares the page title with the page's headings, paragraphs, and block names, and compares the description with the excerpt generated from the first paragraph of at least 10 words. This has two side effects:
+AEM Edge Delivery generates a page title and description when none is authored. To tell these apart from explicit values, the pipeline compares the page title with the page's headings, paragraphs, and block names, and compares the description with the excerpt generated from the first section paragraph that has at least 10 words or a word longer than 25 characters that does not start with `http`. This has two side effects:
 
 - An explicit title is ignored when it matches a heading, paragraph, or block name on the page, or starts with one followed by a space. Matching ignores case. An explicit description identical to the generated excerpt is also ignored.
 - If the excerpt's source paragraph contains an icon or a hard line break, the generated description is not recognized. It is treated as explicit and replaces the Product Bus description.
@@ -431,11 +434,11 @@ Use it for:
 
 ### Edge content redirects
 
-When authored AEM Edge Delivery content returns a 301 with a new `Location`—for example, after a document move—the pipeline returns that redirect directly to the client. Authors can therefore manage URL changes through standard AEM Edge Delivery redirect rules without changing Product Bus data.
+When authored AEM Edge Delivery content returns a 301 with a new `Location`—for example, after a document move—the pipeline returns that redirect directly to the client. Authors can manage URL changes through standard AEM Edge Delivery redirect rules without changing Product Bus data.
 
 ### Edge content fallback
 
-If the Product Bus returns 404 but authored content exists at the same path, the pipeline serves that HTML with status `200`. Category landing pages, promotional pages, and other non-product content can therefore share your product URL space without a Product Bus entry.
+If the Product Bus returns 404 but authored content exists at the same path, the pipeline serves that HTML with status `200`. Category landing pages, promotional pages, and other non-product content can share your product URL space without a Product Bus entry.
 
 Fallback HTML rewrites `/media_{hash}.{ext}` URLs to `/content-images/media_{hash}.{ext}` so images load from the authored-content source. This differs from the product-image filename transformation in [Main product section](#main-product-section).
 

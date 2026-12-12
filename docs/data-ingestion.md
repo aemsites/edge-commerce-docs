@@ -59,8 +59,8 @@ Before you begin, you need read access to the source product system, an admin se
 
 | Diagram |
 | --- |
-| ![PIM (Product Information Management), ERP (Enterprise Resource Planning) and Other are example sources on the left. All feed Custom Integration (Transform), where you map products to the Product Bus schema, before loading through the Catalog API.](/docs/diagrams/etl-source-overview-light-483ce35d7f0857f4a238e9a862cdbf26954cc497ef1b5c059460db0c9cebe264.jpg) |
-| ![PIM (Product Information Management), ERP (Enterprise Resource Planning) and Other are example sources on the left. All feed Custom Integration (Transform), where you map products to the Product Bus schema, before loading through the Catalog API.](/docs/diagrams/etl-source-overview-dark-f680870b6b3311fee36f0432424cce7a7c07aba7bbdd3415b9567f01a77f0c5a.jpg) |
+| ![PIM (Product Information Management), ERP (Enterprise Resource Planning) and Other are example sources on the left. All feed Custom Integration (Transform), where you map products to the Product Bus schema, before loading through the Catalog API.](/docs/diagrams/etl-source-overview-light-b3910a5c5237b7fcf78146aba146a35c73ae021194353bbe7ce1fa3caf7919b0.jpg) |
+| ![PIM (Product Information Management), ERP (Enterprise Resource Planning) and Other are example sources on the left. All feed Custom Integration (Transform), where you map products to the Product Bus schema, before loading through the Catalog API.](/docs/diagrams/etl-source-overview-dark-ff10eb76bbf4e1c46153dd7e14f328b6d468496c5b33cacac5d86a2beeda49bd.jpg) |
 
 1. **Extract:** Retrieve products from your Product Information Management (PIM) platform, Enterprise Resource Planning (ERP) system, commerce platform, or other databases.
 2. **Transform:** Map source data to the [Product Bus schema](/schema-reference#productbusentry).
@@ -106,7 +106,7 @@ For [multi-language and multi-store configurations](/multi-store), use the corre
 
 #### Implement error handling
 
-Implement [error handling and retries](/api-reference#error-handling). Check every request's HTTP status rather than assuming success. Retry temporary failures such as network timeouts and rate limits. Log failed products with enough detail for debugging and recovery, and consider a dead letter queue for products that repeatedly fail validation.
+Implement error handling and retries. Check every request's HTTP status rather than assuming success; see [Errors](/schema-reference#errors) for error response formats. Retry temporary failures such as network timeouts and [rate limits](/limits#api-rate-limits). Log failed products with enough detail for debugging and recovery, and consider a dead letter queue for products that repeatedly fail validation.
 
 ## Verifying your ETL pipeline
 
@@ -192,4 +192,4 @@ Monitor memory usage and processing time for large batches. Test retry logic by 
 - [Getting Started](/getting-started#your-first-product-ingestion): Quick example of creating your first product
 - [Limits and guidance](/limits): Bulk operation limits and operational guidance
 - [Schema Reference](/schema-reference#productbusentry): Detailed reference for the target Product Bus schema
-- [API Reference](/api-reference#bulk-write-products): API endpoints and methods for loading product data
+- [API Reference](/api-reference#bulk-create-or-update-products): API endpoints and methods for loading product data

@@ -113,7 +113,7 @@ For guidance on modeling standalone products, products with variants, and bundle
 
 The `url` field controls how product URLs appear in XML sitemaps. When `url` is present, it is used directly in the sitemap (highest priority). When `url` is absent, URLs are constructed from the product's `path` field.
 
-This gives you control over exact URLs when needed, such as for products with custom routing or special URL requirements. See the [Rendering Guide](/rendering-guide#xml-sitemaps-for-seo) for more details on sitemap URL resolution.
+This gives you control over exact URLs when needed, such as for products with custom routing or special URL requirements. See the [Rendering Guide](/rendering-guide#url-resolution-logic) for more details on sitemap URL resolution.
 
 #### HTML support
 
@@ -353,7 +353,7 @@ Product review/rating information.
 
 <!-- GENERATED: AggregateRating:end -->
 
-`ratingCount` is the total number of ratings for the product. `reviewCount` is the total number of written reviews, including reviews that do not have a rating. At least one of `ratingCount` or `reviewCount` must be provided. When omitted, `bestRating` defaults to `5` and `worstRating` defaults to `1` in JSON-LD.
+`ratingCount` is the total number of ratings for the product. `reviewCount` is the total number of written reviews, including reviews that do not have a rating. At least one of `ratingCount` or `reviewCount` must be provided. When `bestRating` or `worstRating` is omitted, JSON-LD generation checks `ratingValue` against a 1–5 scale but does not emit the omitted field.
 
 **Example:**
 

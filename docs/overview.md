@@ -52,27 +52,32 @@ Edge Commerce moves product data from commerce systems, Product Information Mana
 
 ### System architecture
 
-Five main components make up the architecture: product data storage, the Edge Commerce API, Product Pipeline, Product Indexer, and AEM Network. Customer-built ETL processes connect commerce systems to Edge Commerce. AEM Network routes incoming requests to Edge Delivery content or Product Pipeline according to URL patterns. Product Indexer creates searchable indexes and merchant feeds from stored product data.
+The diagram shows the two paths through Edge Commerce: publishing catalog data and serving storefront requests. [Data flow](#data-flow) describes each step.
+
+| Diagram |
+| --- |
+| ![Two lanes show Edge Commerce. In the publishing lane, source systems pass through customer-built ETL and the Edge Commerce API into Product Bus. The API schedules asynchronous indexing for configured indexes, producing index and feed data. In the serving lane, a shopper request passes through the customer CDN and AEM Network to Product Pipeline or Edge Delivery Services. Product Pipeline reads product data, index and feed data, and optional authored AEM content. It serves HTML with JSON-LD, product JSON, index.json, sitemap.xml, and merchant-center-feed.xml.](/docs/diagrams/edge-commerce-overview-light-843c0ef71eb5602e6a990a66125787aa49eea6bb33cde009dc71f1b67582620f.jpg) |
+| ![Two lanes show Edge Commerce. In the publishing lane, source systems pass through customer-built ETL and the Edge Commerce API into Product Bus. The API schedules asynchronous indexing for configured indexes, producing index and feed data. In the serving lane, a shopper request passes through the customer CDN and AEM Network to Product Pipeline or Edge Delivery Services. Product Pipeline reads product data, index and feed data, and optional authored AEM content. It serves HTML with JSON-LD, product JSON, index.json, sitemap.xml, and merchant-center-feed.xml.](/docs/diagrams/edge-commerce-overview-dark-059402eb677e03e48b442b0e940c6e4dde795191490a4f1fce94283385bda23d.jpg) |
 
 ### Key components
 
 #### Product data storage
 
-Product data storage brings together data from one or more sources, such as Product Information Management (PIM) systems, Enterprise Resource Planning (ERP) platforms, and commerce backends, in a single [unified data model](/schema-reference#productbusentry). It supports low-latency retrieval for API and rendering flows. The customer's CDN caches rendered content.
+Product data storage, the Product Bus, brings together data from one or more sources, such as PIM systems, Enterprise Resource Planning (ERP) platforms, and commerce backends, in a single [unified data model](/schema-reference#productbusentry). It supports low-latency retrieval for API and rendering flows. The customer's CDN caches rendered content.
 
 Learn more: [Getting Started](/getting-started#your-first-product-ingestion) | [Schema Reference](/schema-reference#productbusentry)
 
 #### Edge Commerce API
 
-The Edge Commerce REST API provides product data, checkout, customer data, configuration, and operations. It handles [product Create, Read, Update, Delete (CRUD) operations](/api-reference#product-operations), [bulk product upserts](/api-reference#bulk-write-products), [cache management](/api-reference#cache-management-api), [authentication](/authentication/overview), validation, and checkout operations.
+The Edge Commerce REST API provides product data, checkout, customer data, configuration, and operations. It handles [product Create, Read, Update, Delete (CRUD) operations](/api-reference#product-operations), [bulk product upserts](/api-reference#bulk-create-or-update-products), [cache management](/api-reference#cache-management-api), [authentication](/authentication/overview), validation, and checkout operations.
 
 Learn more: [Data Ingestion Guide](/data-ingestion#etl-process-overview) | [API Reference](/api-reference#product-operations)
 
 #### Product Pipeline (rendering layer)
 
-Product Pipeline transforms product data into [multiple output formats](/rendering-guide#multiple-output-formats), including HTML pages, JSON data, product indexes, merchant feeds, and XML sitemaps. Its [dual-source model](/rendering-guide#dual-content-sources) combines product data with optional authored Edge Delivery content. It renders server-side for search engine optimization (SEO) and Large Language Model (LLM) crawler performance.
+Product Pipeline transforms product data into [multiple output formats](/rendering-guide#multiple-output-formats), including HTML pages, JSON data, product indexes, merchant feeds, and XML sitemaps. Its [dual-source model](/rendering-guide#dual-content-sources) combines product data with optional authored Edge Delivery content. It renders server-side for SEO and Large Language Model (LLM) crawler performance.
 
-Learn more: [Rendering Guide](/rendering-guide#multiple-output-formats) | [URL Pattern Configuration](/rendering-guide#url-pattern-configuration)
+Learn more: [Rendering Guide](/rendering-guide#multiple-output-formats) | [URL Path Structure](/rendering-guide#url-path-structure)
 
 #### Product Indexer (search & feed layer)
 
@@ -88,7 +93,7 @@ Learn more: [Common Use Cases](/network#common-use-cases) | [AEM Network Configu
 
 ### Data flow
 
-Product data starts in commerce systems, such as PIM systems, ERP platforms, or commerce backends. A customer-built ETL process pulls and transforms the data into the required format, then sends it through the Edge Commerce API for storage. After saving product data, the API initiates indexing. The indexer builds the searchable Product Index and generates Google Shopping-compatible Merchant Feeds.
+Product data starts in commerce systems, such as PIM systems, ERP platforms, or commerce backends. A customer-built ETL process pulls and transforms the data into the required format, then sends it through the Edge Commerce API for storage. After saving product data, the API queues asynchronous indexing. The indexer builds the searchable Product Index and generates Google Shopping-compatible Merchant Feeds, which Product Pipeline serves along with sitemaps generated from the index.
 
 For a product-page request, the customer's CDN receives the request first. AEM Network checks the URL pattern and routes it to the appropriate backend: Edge Delivery Services for content pages or Product Pipeline for product pages. Product Pipeline fetches the product data and can overlay authored AEM content before rendering the response. The CDN caches the rendered response using specific cache keys, allowing selective invalidation when product data changes. Product updates submitted through the Edge Commerce API automatically trigger cache invalidation for affected pages.
 
