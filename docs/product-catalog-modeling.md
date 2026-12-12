@@ -207,7 +207,7 @@ See [BundleItem](/schema-reference#bundleitem) for the complete component shape.
 
 ## Checkout behavior
 
-Storefronts submit the bundle parent as the [order item](/schema-reference#orderitem), not calculated component lines. The service resolves components from the current Product Bus entry, replacing any client-supplied nested `bundleItems`.
+Storefronts submit the bundle parent as the [order item](/schema-reference#orderitem). They must not calculate or submit component lines: the service resolves components from the current Product Bus entry, replacing any client-supplied nested `bundleItems`.
 
 Resolved component prices must sum to the parent order item's `price.final`. Each component inherits the parent's quantity and currency.
 

@@ -106,7 +106,7 @@ For [multi-language and multi-store configurations](/multi-store), use the corre
 
 #### Implement error handling
 
-Implement [error handling and retries](/api-reference#error-handling). Check every request's HTTP status rather than assuming success. Retry temporary failures such as network timeouts and rate limits. Log failed products with enough detail for debugging and recovery, and consider a dead letter queue for products that repeatedly fail validation.
+Implement error handling and retries. Check every request's HTTP status rather than assuming success; see [Errors](/schema-reference#errors) for error response formats. Retry temporary failures such as network timeouts and [rate limits](/limits#api-rate-limits). Log failed products with enough detail for debugging and recovery, and consider a dead letter queue for products that repeatedly fail validation.
 
 ## Verifying your ETL pipeline
 
@@ -192,4 +192,4 @@ Monitor memory usage and processing time for large batches. Test retry logic by 
 - [Getting Started](/getting-started#your-first-product-ingestion): Quick example of creating your first product
 - [Limits and guidance](/limits): Bulk operation limits and operational guidance
 - [Schema Reference](/schema-reference#productbusentry): Detailed reference for the target Product Bus schema
-- [API Reference](/api-reference#bulk-write-products): API endpoints and methods for loading product data
+- [API Reference](/api-reference#bulk-create-or-update-products): API endpoints and methods for loading product data

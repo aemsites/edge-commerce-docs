@@ -77,7 +77,7 @@ https://www.example.com/us/en/index.json
 https://www.example.com/us/en/index.json?limit=50&offset=0
 ```
 
-Your site's `public` config controls which product properties are extracted and indexed. Results are sorted by SKU for consistent pagination; responses include `total`, `offset`, and `limit`.
+Your site's `public` config controls which product properties are extracted and indexed. Results are sorted by product path, with each product followed by its variant rows; responses include `total`, `offset`, and `limit`.
 
 See the [Product Indexing Guide](/indexing) for configuration, property path syntax, access patterns, and troubleshooting.
 
@@ -183,7 +183,7 @@ Before rendering the head, the pipeline merges explicitly authored metadata into
 | `<meta name="sku">` | Product SKU |
 | `<meta name="type">` | Product type, when provided |
 
-A truncated product description ends with `...`. A generated authored-page title never replaces the product title. To override product values, set title and description metadata explicitly. See [How it works](#how-it-works) under Dual content sources for generated-value detection and its caveats.
+A truncated product description ends with `...`. A generated authored-page title never replaces the product title, and a generated authored-page description is used only when Product Bus supplies no description. To override product values, set title and description metadata explicitly. See [How it works](#how-it-works) under Dual content sources for generated-value detection and its caveats.
 
 #### Open Graph tags
 
@@ -410,7 +410,7 @@ The pipeline requests authored HTML from the corresponding AEM Edge Delivery sit
 
 For merge order, see [Product content section](#product-content-section) and [HTML head metadata](#html-head-metadata).
 
-AEM Edge Delivery generates a page title and description when none is authored. To tell these apart from explicit values, the pipeline compares the page title with the page's headings, paragraphs, and block names, and compares the description with the excerpt generated from the first paragraph of at least 10 words. This has two side effects:
+AEM Edge Delivery generates a page title and description when none is authored. To tell these apart from explicit values, the pipeline compares the page title with the page's headings, paragraphs, and block names, and compares the description with the excerpt generated from the first section paragraph that has at least 10 words or a word longer than 25 characters that does not start with `http`. This has two side effects:
 
 - An explicit title is ignored when it matches a heading, paragraph, or block name on the page, or starts with one followed by a space. Matching ignores case. An explicit description identical to the generated excerpt is also ignored.
 - If the excerpt's source paragraph contains an icon or a hard line break, the generated description is not recognized. It is treated as explicit and replaces the Product Bus description.

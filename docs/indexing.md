@@ -3,7 +3,7 @@ editorial:
   audience: "Developers and site implementers configuring product indexes, sitemaps, and merchant feeds"
   type: "how-to"
   goal: "Configure the product indexer, create a path-based index, and confirm that products appear in the index, sitemap, and merchant feed"
-  prerequisites: "Products already ingested, an admin session that can update the site's public configuration, a token that can create indexes, and the existing public configuration to merge into"
+  prerequisites: "Products already ingested, an admin token with config:write permission, and a token that can create indexes"
   success: "The reader fetches index.json, sitemap.xml, and merchant-center-feed.xml for the index path and finds the expected products and mapped fields"
 title: "Product Indexing Guide"
 description: "Configure product indexes, merchant feeds, and sitemap outputs."
@@ -63,33 +63,39 @@ Products must match a registered index to be indexed. Product updates are saved 
 Before you begin:
 
 - [Ingest your products](/data-ingestion).
-- Obtain an admin session that can update the site's public configuration, and keep the existing configuration so you can retain its settings.
+- Obtain an admin token with `config:write` permission for the site, which is needed to update its public configuration. See [Update network configuration via API](/network#update-network-configuration-via-api) for the same endpoint.
 - Obtain a bearer token with `index:write` permission for the organization and site to create an index.
 - Configure [URL routing](/network) so index, sitemap, and feed URLs reach the product pipeline.
 
 ### Step 1: Configure the product indexer
 
-Add `productIndexerConfig` to your site's `public.json` to select the product properties to index. Include the existing configuration so you don't overwrite its settings:
+Add `productIndexerConfig` to your site's public configuration to select the product properties to index. A `POST` replaces the whole `public` configuration, so save the current configuration, add the new key, and send the complete object. This example uses `jq` to add the key and keeps `public.json` as a backup:
 
 ```bash
-curl --request POST \
-  --url https://admin.hlx.page/config/{org}/sites/{site}/public.json \
-  --header 'Content-Type: application/json' \
-  --data '{
-    ...EXISTING PUBLIC CONFIG
-    "productIndexerConfig": {
-        "properties": {
-            "name": "title",
-            "path": "path",
-            "price.final": "price",
-            "brand": "brand",
-            "images[0].url": "image"
-        }
-    }
-}'
+# Save the current public configuration
+curl -f "https://api.aem.live/{org}/sites/{site}/config/public.json" \
+  -H "authorization: token {your-admin-token}" \
+  -o public.json
+
+# Add productIndexerConfig
+jq '.productIndexerConfig = {
+  "properties": {
+    "name": "title",
+    "path": "path",
+    "price.final": "price",
+    "brand": "brand",
+    "images[0].url": "image"
+  }
+}' public.json > public-updated.json
+
+# Send the complete configuration
+curl -X POST "https://api.aem.live/{org}/sites/{site}/config/public.json" \
+  -H "authorization: token {your-admin-token}" \
+  -H "Content-Type: application/json" \
+  --data @public-updated.json
 ```
 
-Each mapping pairs a source field from [`ProductBusEntry`](/schema-reference#productbusentry) on the left with an index field name on the right. For example, `"price.final": "price"` stores the product's final price as `price`. Select the additional fields your frontend needs; `sku` and `url` are included automatically. See [Automatic and reserved fields](#automatic-and-reserved-fields) for mapping restrictions.
+Each mapping pairs a source field from [`ProductBusEntry`](/schema-reference#productbusentry) on the left with an index field name on the right. For example, `"price.final": "price"` stores the product's final price as `price`. Select the additional fields your frontend needs; `sku` and `url` are included automatically. See [Automatic and reserved fields](#automatic-and-reserved-fields) for mapping restrictions. Without `productIndexerConfig`, index entries contain only the automatic fields: `sku`, `url`, and `lastModified`. The merchant feed does not use this mapping.
 
 ### Step 2: Create an index
 
@@ -105,7 +111,7 @@ Alternatively, send an optional `tag` in the request body to create a tagged ind
 
 ### Step 3: Verify indexing
 
-Product indices update asynchronously. Indexing runs continuously, and new and updated products usually appear in the index, sitemap, and merchant feed within about 10 minutes. Each site's updates are processed in order and separately from other sites' updates, so a large import can delay later updates for the same site until it has been processed. When you create a path-based index, any existing products under that path are automatically queued for indexing, so you don't need to re-save them. Tagged indices are not backfilled; existing products join them on a subsequent changed or `forceUpdate` write.
+Product indices update asynchronously. Indexing runs continuously, and new and updated products usually appear in the index, sitemap, and merchant feed within about 10 minutes. When you create a path-based index, any existing products under that path are automatically queued for indexing, so you don't need to re-save them. Tagged indices are not backfilled; existing products join them on a subsequent changed or `forceUpdate` write.
 
 Open the outputs for your index path:
 
@@ -152,8 +158,6 @@ For a product at `/us/en/products/shoes/running-shoe`:
 - Without a matching tagged index, if the only path-based index is `/us/en/`, it joins that index.
 - Without either kind of match, the product is **not indexed**. Its updates are ignored until a matching index is created or the product is updated with a matching tag.
 
-See Step 3 for the difference between path-based backfill and tagged-index population.
-
 ### Choosing an index strategy
 
 Use path-based indexes when stable URL subpaths provide useful partitions, such as locale, market, or category. Keep each partition within the [product index size limits](/limits#product-index-size); split further at deeper paths if needed.
@@ -161,8 +165,6 @@ Use path-based indexes when stable URL subpaths provide useful partitions, such 
 Use tagged indexes when products need grouping independently of URL paths, including large catalogs without a suitable path hierarchy. Choose one tag per group and include it in each assigned product's `indexTags`. Values such as `catalog-a` are examples, not reserved names.
 
 Because a product joins every matching tagged index, assign one matching tag per product when groups must be mutually exclusive. A storefront needing a combined catalog view must retrieve and combine the relevant indexes.
-
-The experimental-flag and population requirements in the following procedure apply to every tagged index you create.
 
 ### Create and populate a tagged index
 
@@ -363,22 +365,29 @@ The Merchant Feed is generated automatically without configuration. It extracts 
 |---|---|
 | `id` | `sku` |
 | `title` | `name` |
-| `description` | `metaDescription` if present, otherwise `description` (HTML stripped) |
+| `description` | First non-empty value of `metaDescription` or `description` (HTML stripped). Variants fall back to the parent's values |
 | `link` | `url` |
-| `image_link` | `images[0].url` |
-| `price` | `price.final` + `price.currency` (e.g., `"29.99 USD"`) |
+| `image_link` | `images[0].url`. Variants without images use the parent's images |
+| `additional_image_link` | `images[1]` through `images[10]`, one element per image |
+| `price` | `price.regular` + `price.currency` when `price.regular` is greater than `price.final`, otherwise `price.final` + `price.currency` (e.g., `"29.99 USD"`) |
+| `sale_price` | `price.final` + `price.currency` when `price.regular` is greater than `price.final` |
 | `availability` | `availability` (mapped: `InStock`→`in_stock`, `OutOfStock`→`out_of_stock`, `PreOrder`→`preorder`, `BackOrder`→`backorder`) |
+| `availability_date` | `availabilityDate`. Variants fall back to the parent's value |
 | `condition` | `itemCondition` (mapped: `NewCondition`→`new`, `RefurbishedCondition`→`refurbished`, `UsedCondition`→`used`; defaults to `new`) |
-| `brand` | `brand` |
+| `brand` | `brand`. Variants fall back to the parent's value |
 | `gtin` | `gtin` |
-| `mpn` | `mpn` |
-| `product_type` | `productType` |
-| `google_product_category` | `googleProductCategory` |
+| `mpn` | `mpn`, falling back to `custom.mpn` |
+| `identifier_exists` | `no` when `gtin`, `mpn`, and `brand` are all missing; otherwise omitted |
+| `product_type` | `productType`, falling back to the parent's value, then `custom.productType` |
+| `google_product_category` | `googleProductCategory`, falling back to the parent's value, then `custom.googleProductCategory` |
+| `color` | `value` of the variant option whose `id` is `color` |
+| `size` | `value` of the variant option whose `id` is `size` |
+| `is_bundle` | `yes` when `bundleItems` is non-empty; otherwise omitted |
 | `adult` | Derived from `adultOnly` boolean field (`yes` / `no`) |
 | `shipping` | `shipping` field, falling back to `custom.shipping`. Expected shape: `{ country, service, price }` |
 | `item_group_id` | Set to the parent product's `sku` for variant entries, linking variants in Google Merchant Center |
 
-When a product has variants, each variant produces its own feed entry with its own `item_group_id` pointing to the parent. A variant without its own description or images uses the parent product's description or images.
+When a product has variants, each variant produces its own feed entry with its own `item_group_id` pointing to the parent. When an active catalog price rule lowers a price, the served feed also includes `sale_price` and `sale_price_effective_date`; see [Catalog price rules](/rendering-guide#catalog-price-rules).
 
 Products and variants without a supported `availability` value (`InStock`, `OutOfStock`, `PreOrder`, or `BackOrder`) are not included in the merchant feed.
 
@@ -429,14 +438,14 @@ For example, a two-row page can have this response:
       "sku": "sku-123",
       "url": "https://www.example.com/us/en/products/blender-pro-500",
       "title": "Blender Pro 500",
-      "price": 29.99,
+      "price": "29.99",
       "lastModified": "2026-06-15T12:00:00.000Z"
     },
     {
       "sku": "sku-456",
       "url": "https://www.example.com/us/en/products/coffee-maker",
       "title": "Coffee Maker",
-      "price": 49.99,
+      "price": "49.99",
       "lastModified": "2026-06-15T12:00:00.000Z"
     }
   ]
@@ -462,8 +471,7 @@ Keep asynchronous indexing work predictable:
 - Keep product values stable between actual changes. Writes compare every field, including all of `custom`. Any difference saves and re-indexes the product, even if it does not affect the index or feed. Values that differ on every write add work and can delay other site updates. Common causes include:
   - Inconsistent array order in `images`, `variants`, `options`, or arrays inside `custom`. Sort arrays consistently; array order matters, but object key order does not.
   - Values in `custom` that change on every publish, such as publish or sync timestamps, generated identifiers, or computed values. Omit them or update them only when the product changes.
-- Plan large imports. Each site's updates are processed in order, so a bulk import delays later updates for the same site until it has been processed. Batch product updates when possible, and schedule large catalog updates during off-peak hours.
-- Keep mappings lean, as described in Configuration best practices, to limit stored data and stay within the [index size limits](/limits#product-index-size).
+- Plan large imports. Each site's updates are processed in order, separately from other sites, so a bulk import delays later updates for the same site until it has been processed. Batch product updates when possible, and schedule large catalog updates during off-peak hours.
 - Monitor freshness with each entry's `lastModified`.
 
 ## Next steps
