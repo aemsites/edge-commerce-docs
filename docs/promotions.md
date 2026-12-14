@@ -41,7 +41,7 @@ Catalog promotions group product-level price overrides into named campaigns. Eac
 
 ### Creating and updating catalog promotions
 
-Catalog promotions are stored as one document per site. Each write replaces the entire document and triggers an immediate cache purge, so changes take effect without waiting for normal cache expiration. Both reads and writes require authentication.
+Catalog promotions are stored as one document per site. Each write replaces the entire document. When currently effective pricing changes, a cache purge is requested after the response. The purge is best-effort; if it fails, cached prices can remain until normal cache expiration. Changes only to coupon scope do not trigger a purge. Both reads and writes require authentication.
 
 ```bash
 curl -X PUT "https://api.adobecommerce.live/{org}/sites/{site}/price-rules/catalog" \
@@ -114,7 +114,7 @@ The pipeline selects the best active rule for a product path across all promotio
 - Its price is lower than the product's current `price.final`.
 - Any active variant-specific price is lower than the corresponding variant's current price.
 
-Among qualifying rules, the one with the lowest product-level price wins. Variants not listed in `rule.variants` inherit the parent product's rule price if it is lower than their current price.
+Among qualifying rules, the one with the lowest product-level price wins. Variants with no active override in `rule.variants` inherit the parent product's rule price if it is lower than their current price.
 
 A rule is active when it is enabled and the current time is within its optional `start`/`end` window. Rules are enabled unless `enabled` is explicitly `false`; rules with no time boundaries are always active when enabled. The same activation rules apply to variant-specific overrides. See [Date-limited promotions](#date-limited-promotions) for timestamp requirements and boundary behavior.
 
@@ -269,7 +269,7 @@ Each object in the array is a `CartPriceRule`:
 
 ### Stacking and priority
 
-Qualifying, enabled cart rules are evaluated in ascending priority order: lower numbers first. All qualifying stackable rules apply; a non-stackable rule applies alone and suppresses other rules.
+Qualifying, enabled cart rules are evaluated in ascending priority order: lower numbers first. If all qualifying rules are stackable, they all apply. If any qualifying rule is non-stackable, only the non-stackable rule with the highest calculated discount value applies, suppressing all other cart rules. Free shipping is valued at the shipping method's rate for this comparison.
 
 A cart rule is suppressed when an active coupon's type ID appears in its `incompatibleTypes` array. A non-stackable coupon suppresses all cart rules, regardless of `incompatibleTypes`.
 
