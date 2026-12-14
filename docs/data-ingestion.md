@@ -14,9 +14,9 @@ managed: true
 sourceFormat: markdown
 sources:
   helix-commerce-api:
-    version: "v2.52.2"
-    lastReviewedCommit: "f8030ce"
-    lastContentCommit: "326cbff"
+    version: "v2.90.2"
+    lastReviewedCommit: "dedc231"
+    lastContentCommit: "dedc231"
   helix-mixer:
     version: "v1.6.1"
     lastReviewedCommit: "b8acff4"
@@ -60,7 +60,7 @@ Before you begin, you need read access to the source product system, an admin se
 | Diagram |
 | --- |
 | ![PIM (Product Information Management), ERP (Enterprise Resource Planning) and Other are example sources on the left. All feed Custom Integration (Transform), where you map products to the Product Bus schema, before loading through the Catalog API.](/docs/diagrams/etl-source-overview-light-b3910a5c5237b7fcf78146aba146a35c73ae021194353bbe7ce1fa3caf7919b0.jpg) |
-| ![PIM (Product Information Management), ERP (Enterprise Resource Planning) and Other are example sources on the left. All feed Custom Integration (Transform), where you map products to the Product Bus schema, before loading through the Catalog API.](/docs/diagrams/etl-source-overview-dark-ff10eb76bbf4e1c46153dd7e14f328b6d468496c5b33cacac5d86a2beeda49bd.jpg) |
+| ![PIM (Product Information Management), ERP (Enterprise Resource Planning) and Other are example sources on the left. All feed Custom Integration (Transform), where you map products to the Product Bus schema, before loading through the Catalog API.](/docs/diagrams/etl-source-overview-dark-47a51f00d611f86029221da05cd3a6cee371cacbab898ebbb475a6e13c326b0a.jpg) |
 
 1. **Extract:** Retrieve products from your Product Information Management (PIM) platform, Enterprise Resource Planning (ERP) system, commerce platform, or other databases.
 2. **Transform:** Map source data to the [Product Bus schema](/schema-reference#productbusentry).
@@ -82,7 +82,7 @@ Event-driven updates are the most efficient approach for ongoing synchronization
 
 #### Map your source data fields
 
-[Map source fields to the Product Bus schema](/schema-reference#productbusentry). Missing required fields such as `sku`, `name`, and `path` cause API rejections. Check each mapping: use customer-facing SKUs rather than internal product codes, and include useful optional fields such as `metaDescription` and `metaTitle` that affect SEO.
+[Map source fields to the Product Bus schema](/schema-reference#productbusentry). Missing required fields such as `sku` and `name` cause API rejections. Bulk products must also include `path`. For a single-product `PUT`, an omitted `path` is taken from the request URL; if supplied, it must match that URL path without the `.json` suffix. Check each mapping: use customer-facing SKUs rather than internal product codes, and include useful optional fields such as `metaDescription` and `metaTitle` that affect SEO.
 
 Map identifiers consistently. Use `gtin` for a Global Trade Item Number (barcode), or `mpn` for a Manufacturer Part Number when no GTIN is available. Map merchant-defined category hierarchies to `productType`, for example `"Home > Kitchen > Blenders"`. Map a Google product taxonomy category to `googleProductCategory`, using its numeric taxonomy ID or full category path.
 
@@ -106,7 +106,32 @@ For [multi-language and multi-store configurations](/multi-store), use the corre
 
 #### Implement error handling
 
-Implement error handling and retries. Check every request's HTTP status rather than assuming success; see [Errors](/schema-reference#errors) for error response formats. Retry temporary failures such as network timeouts and [rate limits](/limits#api-rate-limits). Log failed products with enough detail for debugging and recovery, and consider a dead letter queue for products that repeatedly fail validation.
+Check every request's HTTP status rather than assuming success; see [Errors](/schema-reference#errors) for error response formats. Log failed products with enough detail for debugging and recovery, and consider a dead letter queue for products that repeatedly fail validation.
+
+When catalog rate-limit enforcement is enabled, an over-limit request is rejected with HTTP `429` before its body is parsed or validated. The response includes `Retry-After: 10` and `x-error-code: ADOBE_COMMERCE_RATE_LIMITED`, with this JSON body:
+
+```json
+{
+  "code": "ADOBE_COMMERCE_RATE_LIMITED",
+  "message": "rate limit exceeded, retry in 10 seconds",
+  "retryable": true,
+  "details": {
+    "retryAfterSeconds": 10
+  }
+}
+```
+
+Handle this response as follows:
+
+1. **Retain the rejected request.** This catalog limiter rejects the entire request before any products are written. For a bulk request, retain the whole batch rather than looking for per-item results. A `429` does not establish that its data or credentials are valid; a later attempt can still fail validation or authentication.
+2. **Pause related workers.** Coordinate workers that share an organization/site and client IP. Catalog reads, writes, and deletes, including bulk requests, consume the same allowance, so polling catalog reads during the pause also competes with ingestion. Do not add workers to work around the limit.
+3. **Wait at least 10 seconds.** Read the delay from `Retry-After`, in seconds; `details.retryAfterSeconds` carries the same value. The 10-second delay is a conservative full-window wait, not an exact reset countdown or a guarantee that the next request will succeed. Do not parse the human-readable `message` for timing.
+4. **Retry through the same paced queue as new work.** Add jitter after the minimum wait to avoid synchronized retries. For repeated rejections, increase the wait, for example to 20 then 40 seconds plus jitter. These longer waits are client policy choices. Never let jitter or a client-side delay cap shorten the server's requested wait, and do not release all waiting batches at once. Follow the [rate guidance](/limits#api-rate-limits).
+5. **Stop at a retry budget.** Set a maximum attempt count and an overall deadline. If another retry would exceed either, retain the failed work for later recovery and alert the operator instead of retrying indefinitely.
+
+Do not retry validation or authentication failures unchanged: correct the data or credentials first. Treat a timeout separately from this explicit `429`, because a lost response does not establish whether a write completed. Reconcile the stored product before replaying an uncertain write, especially if newer updates may have arrived. Likewise, do not replay an old rejected batch over newer product updates queued during the wait.
+
+Verify the retry policy with mocked responses before a live ingestion run. Use the `429` response above followed by a successful response, and cover repeated rejections and a later validation failure. Also test a missing or invalid retry delay using a conservative client-side backoff. Confirm that workers coordinate the pause, wait at least the supplied delay, retain the batch, stop at the retry budget, and resume without a burst. Record retry counts, wait durations, and final outcomes without logging bearer tokens.
 
 ## Verifying your ETL pipeline
 
@@ -118,7 +143,7 @@ Check each part of the transformation before deploying your ETL to production.
 
 #### Schema compliance
 
-Confirm that required fields (`sku`, `name`, `path`) are present and data types match the schema, including strings for names, decimal strings for prices, and arrays for images. Check that image URLs are absolute and publicly accessible and that currency codes follow [ISO 4217](https://www.iso.org/iso-4217-currency-codes.html).
+Confirm that `sku` and `name` are present, and include `path` for every bulk product. For a single-product `PUT`, the API supplies an omitted `path` from the request URL. Confirm that data types match the schema, including strings for names, decimal strings for prices, and arrays for images. Check that image URLs are absolute and publicly accessible and that currency codes follow [ISO 4217](https://www.iso.org/iso-4217-currency-codes.html).
 
 #### Field mapping accuracy
 
@@ -185,7 +210,7 @@ The endpoint accepts up to 50 products per request. It validates every item befo
 
 Test bulk operations with realistic product counts and confirm that the ETL respects the 50-product request limit. Do not set `delete: true` or `?delete=true` in upsert requests. Either one switches the request to [bulk deletion](/api-reference#bulk-deletion).
 
-Monitor memory usage and processing time for large batches. Test retry logic by intentionally triggering rate limits. Load test at realistic intervals and rates to avoid wasting resources, exceeding quotas, or incurring unnecessary costs.
+Monitor memory usage and processing time for large batches. Test retry logic with mocked rate-limit responses as described in [Implement error handling](#implement-error-handling). Run load tests against a stage environment, not production, at realistic intervals and rates to avoid wasting resources, exceeding quotas, or incurring unnecessary costs.
 
 ## Next steps
 
