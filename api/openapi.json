@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Helix Commerce API",
-    "version": "2.87.0",
+    "version": "2.90.0",
     "description": "Catalog, configuration, orders, and auth API for the Helix Product Bus."
   },
   "servers": [
@@ -526,6 +526,36 @@
               }
             }
           },
+          "429": {
+            "description": "Catalog reads, writes, and deletes (including bulk ingestion) share an allowance of 10 requests per second per organization/site and client IP. Supported worker-based clients sharing an egress IP are separated by trusted source-origin metadata when available. Other routes, including checkout and payments, do not share this allowance. This is an approximate limit that permits short bursts, not a strict per-second ceiling. Requests exceeding the allowance receive a 429 response before their bodies are parsed or validated. Wait at least the Retry-After interval before retrying.",
+            "headers": {
+              "Retry-After": {
+                "description": "Recommended delay in seconds before retrying. The catalog limiter returns 10. This is not an exact reset countdown.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "ADOBE_COMMERCE_RATE_LIMITED",
+                      "message": "rate limit exceeded, retry in 10 seconds",
+                      "retryable": true,
+                      "details": {
+                        "retryAfterSeconds": 10
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
           "503": {
             "description": "The index registry could not be read, so the change was rejected before anything was written or deleted. Retry the request.",
             "content": {
@@ -750,6 +780,36 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Catalog reads, writes, and deletes (including bulk ingestion) share an allowance of 10 requests per second per organization/site and client IP. Supported worker-based clients sharing an egress IP are separated by trusted source-origin metadata when available. Other routes, including checkout and payments, do not share this allowance. This is an approximate limit that permits short bursts, not a strict per-second ceiling. Requests exceeding the allowance receive a 429 response before their bodies are parsed or validated. Wait at least the Retry-After interval before retrying.",
+            "headers": {
+              "Retry-After": {
+                "description": "Recommended delay in seconds before retrying. The catalog limiter returns 10. This is not an exact reset countdown.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "ADOBE_COMMERCE_RATE_LIMITED",
+                      "message": "rate limit exceeded, retry in 10 seconds",
+                      "retryable": true,
+                      "details": {
+                        "retryAfterSeconds": 10
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "x-permissions": [
@@ -862,6 +922,36 @@
                           "message": "invalid format"
                         }
                       ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Catalog reads, writes, and deletes (including bulk ingestion) share an allowance of 10 requests per second per organization/site and client IP. Supported worker-based clients sharing an egress IP are separated by trusted source-origin metadata when available. Other routes, including checkout and payments, do not share this allowance. This is an approximate limit that permits short bursts, not a strict per-second ceiling. Requests exceeding the allowance receive a 429 response before their bodies are parsed or validated. Wait at least the Retry-After interval before retrying.",
+            "headers": {
+              "Retry-After": {
+                "description": "Recommended delay in seconds before retrying. The catalog limiter returns 10. This is not an exact reset countdown.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "ADOBE_COMMERCE_RATE_LIMITED",
+                      "message": "rate limit exceeded, retry in 10 seconds",
+                      "retryable": true,
+                      "details": {
+                        "retryAfterSeconds": 10
+                      }
                     }
                   }
                 }
@@ -1049,6 +1139,36 @@
                     "value": {
                       "code": "method_not_allowed",
                       "message": "method not allowed"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Catalog reads, writes, and deletes (including bulk ingestion) share an allowance of 10 requests per second per organization/site and client IP. Supported worker-based clients sharing an egress IP are separated by trusted source-origin metadata when available. Other routes, including checkout and payments, do not share this allowance. This is an approximate limit that permits short bursts, not a strict per-second ceiling. Requests exceeding the allowance receive a 429 response before their bodies are parsed or validated. Wait at least the Retry-After interval before retrying.",
+            "headers": {
+              "Retry-After": {
+                "description": "Recommended delay in seconds before retrying. The catalog limiter returns 10. This is not an exact reset countdown.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "ADOBE_COMMERCE_RATE_LIMITED",
+                      "message": "rate limit exceeded, retry in 10 seconds",
+                      "retryable": true,
+                      "details": {
+                        "retryAfterSeconds": 10
+                      }
                     }
                   }
                 }
@@ -1413,6 +1533,36 @@
               }
             }
           },
+          "429": {
+            "description": "Catalog reads, writes, and deletes (including bulk ingestion) share an allowance of 10 requests per second per organization/site and client IP. Supported worker-based clients sharing an egress IP are separated by trusted source-origin metadata when available. Other routes, including checkout and payments, do not share this allowance. This is an approximate limit that permits short bursts, not a strict per-second ceiling. Requests exceeding the allowance receive a 429 response before their bodies are parsed or validated. Wait at least the Retry-After interval before retrying.",
+            "headers": {
+              "Retry-After": {
+                "description": "Recommended delay in seconds before retrying. The catalog limiter returns 10. This is not an exact reset countdown.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "ADOBE_COMMERCE_RATE_LIMITED",
+                      "message": "rate limit exceeded, retry in 10 seconds",
+                      "retryable": true,
+                      "details": {
+                        "retryAfterSeconds": 10
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
           "500": {
             "description": "A conditional storage write failed. The request may be retried.",
             "content": {
@@ -1628,6 +1778,36 @@
                     "value": {
                       "code": "ADOBE_COMMERCE_PRECONDITION_FAILED",
                       "message": "precondition failed (etag mismatch)"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Catalog reads, writes, and deletes (including bulk ingestion) share an allowance of 10 requests per second per organization/site and client IP. Supported worker-based clients sharing an egress IP are separated by trusted source-origin metadata when available. Other routes, including checkout and payments, do not share this allowance. This is an approximate limit that permits short bursts, not a strict per-second ceiling. Requests exceeding the allowance receive a 429 response before their bodies are parsed or validated. Wait at least the Retry-After interval before retrying.",
+            "headers": {
+              "Retry-After": {
+                "description": "Recommended delay in seconds before retrying. The catalog limiter returns 10. This is not an exact reset countdown.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "ADOBE_COMMERCE_RATE_LIMITED",
+                      "message": "rate limit exceeded, retry in 10 seconds",
+                      "retryable": true,
+                      "details": {
+                        "retryAfterSeconds": 10
+                      }
                     }
                   }
                 }

@@ -108,6 +108,23 @@
             <tr><td><code>errors</code></td><td><code>object[]</code></td><td>no</td><td>Per-field validation failures.</td></tr>
           </table>
         </div>
+        <h3><span class="status-badge status-4xx">429</span> Catalog reads, writes, and deletes (including bulk ingestion) share an allowance of 10 requests per second per organization/site and client IP. Supported worker-based clients sharing an egress IP are separated by trusted source-origin metadata when available. Other routes, including checkout and payments, do not share this allowance. This is an approximate limit that permits short bursts, not a strict per-second ceiling. Requests exceeding the allowance receive a 429 response before their bodies are parsed or validated. Wait at least the Retry-After interval before retrying.</h3>
+        <div class="table">
+          <table>
+            <tr><td>Header</td><td>Description</td></tr>
+            <tr><td><code>Retry-After</code></td><td>Recommended delay in seconds before retrying. The catalog limiter returns 10. This is not an exact reset countdown.</td></tr>
+          </table>
+        </div>
+        <div class="table">
+          <table>
+            <tr><td>Field</td><td>Type</td><td>Required</td><td>Description</td></tr>
+            <tr><td><code>code</code></td><td><code>string</code></td><td>yes</td><td>Machine-readable error code (also sent as the <code>x-error-code</code> header).</td></tr>
+            <tr><td><code>message</code></td><td><code>string</code></td><td>yes</td><td>Human-readable error message (also sent as the <code>x-error</code> header).</td></tr>
+            <tr><td><code>resource</code></td><td><code>string</code></td><td>no</td><td>The resource type involved, when applicable.</td></tr>
+            <tr><td><code>retryable</code></td><td><code>boolean</code></td><td>no</td><td>Whether the caller may retry the request.</td></tr>
+            <tr><td><code>details</code></td><td><code>object</code></td><td>no</td><td>Optional structured detail.</td></tr>
+          </table>
+        </div>
       </div>
       <div class="code-rail">
         <div class="code-sample">
@@ -129,6 +146,17 @@
       "message": "invalid format"
     }
   ]
+}</code></pre>
+        </div>
+        <div class="code-sample">
+          <div class="code-sample-head"><span class="code-sample-title">Response · <span class="code-status status-4xx">429</span></span></div>
+          <pre><code class="language-json">{
+  "code": "ADOBE_COMMERCE_RATE_LIMITED",
+  "message": "rate limit exceeded, retry in 10 seconds",
+  "retryable": true,
+  "details": {
+    "retryAfterSeconds": 10
+  }
 }</code></pre>
         </div>
       </div>
