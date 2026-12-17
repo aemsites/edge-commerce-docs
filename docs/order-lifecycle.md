@@ -331,7 +331,7 @@ Guest checkout is supported. Authenticated callers must have `orders:write`, and
 At creation time, the API:
 
 - Validates the order schema.
-- Verifies item prices and countries.
+- Verifies item prices and countries only when no estimate token is supplied; otherwise, it uses the pricing validated during preview and verifies the token.
 - Verifies the `estimateToken` when one is supplied.
 - Rejects unauthorized free items that are not covered by a promotion grant.
 - Creates or associates the customer record when needed.
