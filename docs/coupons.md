@@ -30,7 +30,7 @@ Coupon type and code management requests require a bearer token with `coupons:re
 
 ## Coupon types
 
-A coupon type describes what discount is granted when a matching code is applied. It defines whether the discount is a fixed amount or a percentage, which products or categories are eligible, which countries or locales the discount is valid in, and whether codes can be entered manually by customers or only applied programmatically.
+A coupon type describes what discount is granted when a matching code is applied. It defines whether the discount is a fixed amount or a percentage, which products or categories are eligible, which countries the discount is valid in, and whether codes can be entered manually by customers or only applied programmatically.
 
 ### Creating a coupon type
 
@@ -77,7 +77,7 @@ To retrieve, update, or delete a type, use `GET`, `PUT`, or `DELETE` at `/{org}/
 | `excludedCategories` | string[] | No | Excludes items in these categories from the discount scope. May be combined with `includedCategories`, but a category cannot appear in both lists |
 | `country` | string | No | ISO 3166-1 alpha-2 code. Coupon is only valid for orders with a matching country. Mutually exclusive with `countries` |
 | `countries` | string[] | No | Array of ISO 3166-1 alpha-2 codes. Coupon is only valid for orders from one of these countries. Mutually exclusive with `country` |
-| `locale` | string | No | Locale string (e.g., `"en-US"`). Limits the coupon to that locale |
+| `locale` | string | No | Stored locale string (e.g., `"en-US"`). Not checked during coupon validation |
 | `defaultUsageLimit` | number | No | Stored on the type but not inherited by created codes. Set `usageLimit` explicitly on each code or batch request; otherwise it is `null` |
 | `defaultUsesPerCode` | number | No | Stored on the type but not inherited by created codes. Set `usesPerCustomer` explicitly on each code or batch request; otherwise it is `null` |
 | `notes` | string | No | Internal notes. Not surfaced to customers |
