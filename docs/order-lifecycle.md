@@ -455,7 +455,7 @@ See [Service tokens](/authentication/service-tokens) for scoped automation token
 
 ## Order journal
 
-Order state transitions are written to the order journal. Use `GET /orders/journal` to read entries by time range or by order ID. See [Order journal](/orders/journal) for event types, query examples, and troubleshooting patterns.
+Order state transitions are written to an internal order journal for admin and operations tooling; it is not a public storefront API.
 
 Supported query parameters:
 
