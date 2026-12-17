@@ -130,7 +130,7 @@ curl -X POST "https://api.adobecommerce.live/{org}/sites/{site}/orders/preview" 
   -H "Content-Type: application/json" \
   -H "X-Recaptcha-Token: {recaptcha-token}" \
   -d '{
-    "country": "US",
+    "country": "us",
     "locale": "en-US",
     "customerTimezone": "America/Los_Angeles",
     "paymentMethod": "apple-pay",
@@ -206,7 +206,7 @@ curl -X POST "https://api.adobecommerce.live/{org}/sites/{site}/orders" \
   -H "Content-Type: application/json" \
   -H "X-Recaptcha-Token: {recaptcha-token}" \
   -d '{
-    "country": "US",
+    "country": "us",
     "locale": "en-US",
     "customerTimezone": "America/Los_Angeles",
     "paymentMethod": "apple-pay",
