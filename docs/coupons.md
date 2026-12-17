@@ -13,9 +13,9 @@ managed: true
 sourceFormat: markdown
 sources:
   helix-commerce-api:
-    version: "v2.52.2"
-    lastReviewedCommit: "f8030ce"
-    lastContentCommit: "6eb5029"
+    version: "v2.91.1"
+    lastReviewedCommit: "5567aa8"
+    lastContentCommit: "5567aa8"
 migration:
   from: "helix-commerce-documentation/documentation/coupons.md"
   migratedAt: "2026-06-15"
@@ -25,6 +25,8 @@ migration:
 # Coupons guide
 
 Coupons are code-based discounts that customers enter at checkout. The coupons system is built on a two-tier model: _coupon types_ define the discount behavior, and _coupon codes_ are the individual codes that customers redeem. A type acts as a template — it carries all the business rules (discount amount, eligibility, restrictions) while codes are lightweight references to that template.
+
+Coupon type and code management requests require a bearer token with `coupons:read` for listing or retrieving resources, or `coupons:write` for creating, updating, deleting, or batch-generating them. The token's organization and site must match `{org}` and `{site}` in the request URL; a mismatch returns HTTP 403 even when the token has the required coupon permission. Superusers are exempt from the organization and site check. If a scoped request returns 403, check both the token's permissions and its organization and site.
 
 ## Coupon types
 
