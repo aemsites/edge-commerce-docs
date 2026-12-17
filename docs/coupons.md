@@ -267,7 +267,7 @@ When a coupon code is submitted, the following checks are performed in order. A 
 | Minimum order amount met (using post-promotion subtotal) | `ADOBE_COMMERCE_COUPON_MINIMUM_NOT_MET` |
 | Manual entry permitted for this type | `ADOBE_COMMERCE_COUPON_MANUAL_ENTRY_REJECTED` |
 | Per-customer limit not exhausted (when email is known) | `ADOBE_COMMERCE_COUPON_EXHAUSTED` |
-| At least one cart line is eligible and can receive savings | `ADOBE_COMMERCE_COUPON_PRODUCT_NOT_ELIGIBLE` |
+| At least one cart line has a positive eligible pricing base; product-list coupons require positive savings. An eligible regular-price coupon can succeed with zero savings when the sale price is already lower, unless all eligible lines are promotion-blocked | `ADOBE_COMMERCE_COUPON_PRODUCT_NOT_ELIGIBLE` |
 
 Outside shipping estimates, for a single submitted code, failures return HTTP 422 with the human-readable message `"coupon not applicable"` regardless of the specific reason. For an array of codes, coupon validation failures are reported as `rejected_invalid` in `couponStatus`, allowing other valid codes to be evaluated. A valid code that cannot be included in the selected stacking combination is reported as `rejected_not_combinable`. A valid code whose otherwise eligible lines are all blocked by catalog promotions and produce no savings on another compatible price is reported as `rejected_not_combinable_with_promotion`.
 
