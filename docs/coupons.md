@@ -59,7 +59,7 @@ To retrieve, update, or delete a type, use `GET`, `PUT`, or `DELETE` at `/{org}/
 | `name` | string | Yes | Human-readable name shown in the order discount breakdown |
 | `discountType` | string | Conditional | `"percentage"` or `"fixed"`. Required unless `discountedProducts` is used |
 | `discountValue` | number | No | Discount magnitude: a percentage (e.g., `10` for 10%) or a fixed currency amount. Defaults to `0` for percentage and fixed coupon types |
-| `minimumOrderAmount` | number | No | Minimum eligible subtotal required to apply the coupon. Defaults to `0` |
+| `minimumOrderAmount` | number | No | Minimum whole-order post-promotion subtotal required to apply the coupon, including products outside its discount scope. Defaults to `0` |
 | `maximumDiscountAmount` | number | No | Cap on the discount for percentage types. `null` means no cap |
 | `freeShipping` | boolean | No | When `true`, removes shipping charges in addition to any price discount |
 | `includedShippingTypes` | string[] | No | Restricts free shipping to specific shipping type identifiers. Only meaningful when `freeShipping` is `true` |
