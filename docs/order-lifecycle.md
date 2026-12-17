@@ -13,9 +13,9 @@ managed: true
 sourceFormat: markdown
 sources:
   helix-commerce-api:
-    version: "v2.52.2"
-    lastReviewedCommit: "f8030ce"
-    lastContentCommit: "f8030ce"
+    version: "v2.91.2"
+    lastReviewedCommit: "318682a"
+    lastContentCommit: "318682a"
 ---
 
 # Order lifecycle
@@ -199,7 +199,7 @@ For bundle lines, component discount allocations are a decomposition of the pare
 
 ### 3. Create the order with the estimate token
 
-Submit the order with the same customer, shipping, item, coupon, selected shipping method, and checkout context, plus the [`estimateToken`](#estimate-tokens) from preview.
+Submit the order for the same Organization and Site used for preview, with the same customer, shipping, item, coupon, selected shipping method, and checkout context, plus the [`estimateToken`](#estimate-tokens) from preview.
 
 ```bash
 curl -X POST "https://api.adobecommerce.live/{org}/sites/{site}/orders" \
@@ -361,6 +361,7 @@ Conceptually, the token represents the selected-method checkout result:
 
 | Token-bound information | Why it matters |
 |-------------------------|----------------|
+| Organization and Site | Prevents using a token issued for a different Organization or Site |
 | Selected shipping method | Prevents order creation with a different shipping method than the one previewed |
 | Tax result | Keeps the tax calculation tied to the previewed address, cart, and provider result |
 | Discounts and free-item grants | Prevents unapproved coupon, promotion, or free-item changes during order creation |
@@ -381,7 +382,7 @@ Request a new preview, and therefore a new estimate token, whenever the shopper 
 - Payment method, checkout flow, or checkout entry point when tax or provider rules depend on them
 - Bundle contents, component selections, or any catalog data used to resolve bundle prices or tax classifications
 
-If the token is invalid, expired, or does not match the submitted order, including when bundle contents or tax classifications changed after preview, `POST /orders` returns a validation error. The storefront should send the shopper back through preview, show the refreshed totals, and then retry order creation with the new token.
+If the token is invalid or expired, `POST /orders` returns HTTP 400 with `ADOBE_COMMERCE_VALIDATION_FAILED`. If estimate-relevant order data changed since preview or the token was issued for a different Organization or Site, it returns HTTP 400 with `ADOBE_COMMERCE_CONSISTENCY_MISMATCH` and `details.field: "estimateToken"`. Bundle composition changes, including component prices or tax classifications, also cause a consistency mismatch. The storefront should run `POST /orders/preview` again for the current Organization and Site, show the refreshed totals, and then retry order creation with the new token.
 
 ## Initiate payment
 
