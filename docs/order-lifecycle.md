@@ -277,7 +277,7 @@ Redirect-based providers return an action for the storefront to follow.
 {
   "status": "requires_action",
   "action": "redirect",
-  "url": "https://provider.example/checkout/session"
+  "redirectUrl": "https://provider.example/checkout/session"
 }
 ```
 
