@@ -75,8 +75,8 @@ To retrieve, update, or delete a type, use `GET`, `PUT`, or `DELETE` at `/{org}/
 | `excludedProducts` | array | No | Excludes specific products from the discount scope. Mutually exclusive with `includedProducts` |
 | `includedCategories` | string[] | No | Restricts the discount to items in these categories |
 | `excludedCategories` | string[] | No | Excludes items in these categories from the discount scope. May be combined with `includedCategories`, but a category cannot appear in both lists |
-| `country` | string | No | ISO 3166-1 alpha-2 code. Coupon is only valid for orders with a matching country. Mutually exclusive with `countries` |
-| `countries` | string[] | No | Array of ISO 3166-1 alpha-2 codes. Coupon is only valid for orders from one of these countries. Mutually exclusive with `country` |
+| `country` | string | No | Lowercase ISO 3166-1 alpha-2 code (e.g., `"us"`); uppercase values are rejected. Coupon is only valid for orders with a matching country. Mutually exclusive with `countries` |
+| `countries` | string[] | No | Array of lowercase ISO 3166-1 alpha-2 codes (e.g., `["us", "ca"]`); uppercase values are rejected. Coupon is only valid for orders from one of these countries. Mutually exclusive with `country` |
 | `locale` | string | No | Stored locale string (e.g., `"en-US"`). Not checked during coupon validation |
 | `defaultUsageLimit` | number | No | Stored on the type but not inherited by created codes. Set `usageLimit` explicitly on each code or batch request; otherwise it is `null` |
 | `defaultUsesPerCode` | number | No | Stored on the type but not inherited by created codes. Set `usesPerCustomer` explicitly on each code or batch request; otherwise it is `null` |
