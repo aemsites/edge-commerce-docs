@@ -460,7 +460,7 @@ Order state transitions are written to an internal order journal for admin and o
 
 Order confirmation email is sent by the order email flow after checkout has enough order context. Email branding and sender settings come from [Site configuration](/configuration/site#email-settings). See [Transactional email](/emails#order-confirmation-email-flow) for template paths, variables, and send outcomes.
 
-For automation that sends transactional emails directly, use a service token with `emails:send` and optional destination scopes. See [Service tokens](/authentication/service-tokens#email-destination-scopes).
+For automation that sends transactional emails directly, use a service token with `emails:send` and destination scopes covering every recipient address. See [Service tokens](/authentication/service-tokens#email-destination-scopes).
 
 ## Safeguards
 
