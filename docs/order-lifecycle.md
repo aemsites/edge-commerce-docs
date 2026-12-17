@@ -302,7 +302,7 @@ Call `POST /orders/preview` after the shopper has selected a shipping method and
 
 This endpoint exists because interactive estimates are not enough to place an order. Preview validates the final submitted cart, applies eligible merchandise discounts before calculating tax, computes the selected-method totals, and returns the signed `estimateToken` that order creation uses to verify those totals.
 
-For non-production promotion testing, you can provide `simulateDate` on preview and order-creation requests. The value is used as the pricing timestamp when evaluating time-based catalog promotions. Use the same value for preview and order creation so the estimate token and committed order use the same promotion window. The effective simulated timestamp is returned in the `x-simulated-at` response header. This option is intended for non-production environments and should not be used for production checkout.
+For non-production promotion testing, you can provide `simulateDate` on preview and order-creation requests. The value is used as the pricing timestamp when evaluating time-based catalog promotions. Use the same value for preview and order creation so the estimate token and committed order use the same promotion window. Preview returns the effective simulated timestamp in the `simulatedAt` field of its JSON response body. This option is intended for non-production environments and should not be used for production checkout.
 
 The preview endpoint:
 
