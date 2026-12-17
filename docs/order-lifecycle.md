@@ -164,7 +164,7 @@ curl -X POST "https://api.adobecommerce.live/{org}/sites/{site}/orders/preview" 
   }'
 ```
 
-The response includes the calculated totals and a signed [`estimateToken`](#estimate-tokens). Line-item discounts are calculated by the server and included in the preview response when applicable. When multiple coupon codes are submitted, the API selects the best valid combination allowed by the site's coupon rules and reports each code's outcome in `couponStatus`. Coupon selection uses the lowest valid combination across overlapping catalog promotions: a coupon can be calculated on another compatible promotion price or the non-promotional price while the line keeps its lowest charged promotion price. If every otherwise eligible line is blocked and the coupon saves nothing on an alternative price, the coupon is reported as `rejected_not_combinable_with_promotion`.
+The response includes the calculated totals and a signed [`estimateToken`](#estimate-tokens). Line-item discounts are calculated by the server and included in the preview response when applicable. When multiple coupon codes are submitted, the API makes a best-effort selection allowed by the site's coupon rules and reports each code's outcome in `couponStatus`. Selection does not guarantee the lowest total across overlapping catalog promotions: a coupon can be calculated on another compatible promotion price or the non-promotional price while the line keeps its lowest charged promotion price. If every otherwise eligible line is blocked and the coupon saves nothing on an alternative price, the coupon is reported as `rejected_not_combinable_with_promotion`.
 
 ```json
 {
@@ -311,7 +311,7 @@ The preview endpoint:
 - Validates item country availability.
 - Applies catalog promotions, coupons, automatic cart rules, and shipping, then calculates tax using the discount-reduced merchandise totals.
 - Evaluates conditional catalog promotions against paid cart lines and authorizes qualifying free-item grants.
-- Accepts a single coupon code or multiple coupon codes. For multiple codes, it selects the lowest-priced valid combination within the site's applicable-coupon limit and stacking rules, regardless of coupon source.
+- Accepts a single coupon code or multiple coupon codes. For multiple codes, it makes a best-effort selection within the site's applicable-coupon limit and stacking rules, regardless of coupon source. Bounded searches and approximate scores mean the lowest total is not guaranteed.
 - Reports each submitted code in `couponStatus` as `applied`, `rejected_invalid`, `rejected_not_combinable`, or `rejected_not_combinable_with_promotion`.
 - Treats coupons submitted with `couponSource: "auto"` as storefront auto-flow coupons for manual-entry validation; they do not take priority over manual coupons during selection.
 - Allocates approved discounts to order lines and, for bundle lines, to their components without exceeding the taxable value of any line or component. A configured coupon discount cap can further limit the coupon-sourced discount on each line; automatic pricing rules and catalog-sale markdowns are not subject to that cap.
