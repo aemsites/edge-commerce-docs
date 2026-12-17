@@ -65,7 +65,7 @@ The short version: use estimates while the cart is still changing, use preview w
 | State | Meaning |
 |-------|---------|
 | `pending` | The order has been created and can accept a first payment initiation |
-| `payment_processing` | A redirect-based payment has been initiated and the API is waiting for a provider return or cancel callback |
+| `payment_processing` | A payment is in progress: the API is waiting for a redirect provider's return or cancel callback, or processing a synchronous wallet charge without a redirect |
 | `payment_requires_confirmation` | The buyer approved a PayPal payment configured for order review, but payment capture is deferred until the shopper explicitly confirms or cancels the order |
 | `payment_pending` | Payment was accepted but has not settled yet; the order awaits a settlement update |
 | `payment_completed` | The provider result was verified and the payment completed |
