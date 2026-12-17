@@ -227,11 +227,11 @@ The storefront can submit one coupon code or an array of up to five codes in an 
 }
 ```
 
-The API validates each code and selects the applicable combination with the greatest shopper savings, subject to the site's maximum applicable coupon setting and the types' stacking rules. For overlapping promotions, selection evaluates compatible prices for each line and chooses the combination with the lowest resulting price; selection does not depend on input order. The response for price and order estimates includes `couponStatus` entries with `applied`, `rejected_invalid`, `rejected_not_combinable`, or `rejected_not_combinable_with_promotion` status for each submitted code.
+The API validates each code and selects a combination using best-effort merchandise-discount scoring, subject to the site's maximum applicable coupon setting and the types' stacking rules. Selection does not value free shipping and, when no promotion blocks a candidate, does not account for per-line balance clamping or line discount caps. For overlapping promotions, it evaluates compatible prices within a bounded search, so greatest shopper savings are not guaranteed. Selection does not depend on input order. The response for price and order estimates includes `couponStatus` entries with `applied`, `rejected_invalid`, `rejected_not_combinable`, or `rejected_not_combinable_with_promotion` status for each submitted code.
 
 A catalog promotion can block a coupon from combining with the price it sets. The line remains at its lowest applicable promotion price, while the coupon can be computed against another compatible promotion price or the non-promotional price. If every otherwise eligible line is priced by a blocking promotion and the coupon saves nothing on those lines, the coupon is rejected with `ADOBE_COMMERCE_COUPON_NOT_COMBINABLE_WITH_PROMOTION`.
 
-A coupon submitted with `couponSource: "auto"` is treated as coming from a storefront auto flow. It is not preferred over a manual coupon; the lowest-price valid combination wins. The source determines whether the type's `allowManualEntry` restriction applies.
+A coupon submitted with `couponSource: "auto"` is treated as coming from a storefront auto flow. It is not preferred over a manual coupon; the same best-effort scoring applies. The source determines whether the type's `allowManualEntry` restriction applies.
 
 See [Estimates and cart totals](/estimates) for how coupon validation fits into tax, shipping, price, and order estimates.
 
@@ -275,7 +275,7 @@ The machine-readable error code for single-code failures is available in the `x-
 
 ## Stacking behavior
 
-Coupon-to-coupon stacking is controlled by `includeStackableCouponTypes`. Two coupon types can be combined when either type lists the other type's ID. Every pair in a selected group must be compatible. The API chooses the valid combination with the greatest shopper savings, up to the configured maximum number of applicable coupons. Coupons submitted with `couponSource: "auto"` receive no selection preference over manual coupons.
+Coupon-to-coupon stacking is controlled by `includeStackableCouponTypes`. Two coupon types can be combined when either type lists the other type's ID. Every pair in a selected group must be compatible. The API uses the best-effort scoring described above to choose a valid combination, up to the configured maximum number of applicable coupons. Coupons submitted with `couponSource: "auto"` receive no selection preference over manual coupons.
 
 The `stackable` field controls how the selected coupons interact with automatic cart rules. When any selected coupon has `stackable` set to `false`, all auto-applied cart rules are suppressed for the duration of the estimate. When all selected coupons are stackable, qualifying cart rules are applied.
 
