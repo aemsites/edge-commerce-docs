@@ -199,7 +199,7 @@ For bundle lines, component discount allocations are a decomposition of the pare
 
 ### 3. Create the order with the estimate token
 
-Submit the order for the same Organization and Site used for preview, with the same customer, shipping, item, coupon, selected shipping method, and checkout context, plus the [`estimateToken`](#estimate-tokens) from preview.
+Submit the order for the same Organization and Site used for preview, with the same pricing-relevant item inputs, coupon codes, selected shipping method, shipping country, state, postal prefix, and checkout context, plus the [`estimateToken`](#estimate-tokens) from preview. Customer details and other address fields can change without invalidating the token.
 
 ```bash
 curl -X POST "https://api.adobecommerce.live/{org}/sites/{site}/orders" \
