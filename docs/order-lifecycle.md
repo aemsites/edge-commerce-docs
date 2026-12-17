@@ -40,7 +40,6 @@ Checkout uses three different order-related APIs because they answer different q
 | Customer, admin, or integration needs order data | `GET /{org}/sites/{site}/orders/{orderId}` | Reads one order by full or friendly ID |
 | Admin or integration needs order reporting | `GET /{org}/sites/{site}/orders` | Lists orders by time range or state |
 | Integration needs to attach metadata | `PATCH /{org}/sites/{site}/orders/{orderId}/custom` | Adds or removes custom order fields |
-| Operations needs state history | `GET /{org}/sites/{site}/orders/journal` | Reads order state transition entries |
 
 The short version: use estimates while the cart is still changing, use preview when the cart is ready to become an order, use order creation to persist that committed cart, and use payment initiation only after the order exists. For PayPal order review, use the confirmation or cancellation action after the buyer returns from PayPal.
 
@@ -58,7 +57,6 @@ The short version: use estimates while the cart is still changing, use preview w
 | Order lookup | `GET /{org}/sites/{site}/orders/{orderId}` | Retrieves one order by full or friendly ID | Required |
 | Order listing | `GET /{org}/sites/{site}/orders` | Lists orders by time range or state | Admin or service token with `orders:list` |
 | Custom data update | `PATCH /{org}/sites/{site}/orders/{orderId}/custom` | Adds integration metadata after creation | Required |
-| Order journal | `GET /{org}/sites/{site}/orders/journal` | Reads state transition entries | Required |
 
 ## Order states
 
@@ -457,15 +455,6 @@ See [Service tokens](/authentication/service-tokens) for scoped automation token
 
 Order state transitions are written to an internal order journal for admin and operations tooling; it is not a public storefront API.
 
-Supported query parameters:
-
-| Query parameter | Description |
-|-----------------|-------------|
-| `orderId` | Return entries for one order, using the full or friendly ID |
-| `since` | Lower bound as ISO 8601 or relative time, such as `5m`, `1h`, or `2d`. Defaults to the last 12 hours |
-| `until` | Upper bound as ISO 8601. Defaults to now |
-
-Reading the order journal requires `journal:orders:read`.
 
 ## Order confirmation email
 
@@ -509,7 +498,6 @@ The lifecycle is designed so the browser can drive checkout without controlling 
 - [Estimates and cart totals](/estimates): Compute tax, shipping, discounts, and cart totals
 - [Places and address validation](/places): Autocomplete and validate checkout addresses
 - [Payments overview](/checkout/payments/overview): Initiate payment and handle provider actions
-- [Order journal](/orders/journal): Read order history and operational events
 - [Customers and account data](/customers): Manage profiles, addresses and customer orders
 - [Site configuration](/configuration/site): Configure auth, reCAPTCHA, email, and friendly IDs
 - [API reference](/api-reference): Complete endpoint details
