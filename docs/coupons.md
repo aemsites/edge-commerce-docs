@@ -99,7 +99,7 @@ The `group` filter is trimmed before matching. A catalog promotion that blocks a
 
 Category scope is resolved from the authoritative product entry associated with each cart line's product path. The API does not rely only on category data supplied in the cart request. When a coupon uses `includedCategories` or `excludedCategories`, the estimate flow retrieves the product data needed to evaluate the product's categories.
 
-Product-level scope takes precedence over category-level scope. If product include or exclude conditions are present, they determine eligibility for the line; category conditions do not override that product-level decision. Within either scope level, exclusions take precedence over inclusions.
+Matching product-level conditions take precedence over category-level conditions. If a line matches no product include or exclude condition, category conditions are evaluated. Within either scope level, exclusions take precedence over inclusions. A line that matches no condition is excluded if any include list is set; otherwise it is included.
 
 ### Discount calculation
 
