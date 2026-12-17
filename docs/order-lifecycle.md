@@ -164,7 +164,7 @@ curl -X POST "https://api.adobecommerce.live/{org}/sites/{site}/orders/preview" 
   }'
 ```
 
-The response includes the calculated totals and a signed [`estimateToken`](#estimate-tokens). Line-item discounts are calculated by the server and included in the preview response when applicable. When multiple coupon codes are submitted, the API makes a best-effort selection allowed by the site's coupon rules and reports each code's outcome in `couponStatus`. Selection does not guarantee the lowest total across overlapping catalog promotions: a coupon can be calculated on another compatible promotion price or the non-promotional price while the line keeps its lowest charged promotion price. If every otherwise eligible line is blocked and the coupon saves nothing on an alternative price, the coupon is reported as `rejected_not_combinable_with_promotion`.
+The response includes the calculated totals and a signed [`estimateToken`](#estimate-tokens). Line-item discounts are calculated by the server and included in the preview response when applicable. When multiple coupon codes are submitted, the API makes a best-effort selection allowed by the site's coupon rules and reports each code's outcome in `couponStatus`. Selection does not guarantee the lowest total across overlapping catalog promotions: a coupon can be calculated on another compatible promotion price or the non-promotional price while the line keeps its lowest charged promotion price. For array inputs, if every otherwise eligible line is blocked and the coupon saves nothing on an alternative price, the coupon is reported as `rejected_not_combinable_with_promotion`; for single-string inputs, this fails the request.
 
 ```json
 {
@@ -312,7 +312,7 @@ The preview endpoint:
 - Applies catalog promotions, coupons, automatic cart rules, and shipping, then calculates tax using the discount-reduced merchandise totals.
 - Evaluates conditional catalog promotions against paid cart lines and authorizes qualifying free-item grants.
 - Accepts a single coupon code or multiple coupon codes. For multiple codes, it makes a best-effort selection within the site's applicable-coupon limit and stacking rules, regardless of coupon source. Bounded searches and approximate scores mean the lowest total is not guaranteed.
-- Reports each submitted code in `couponStatus` as `applied`, `rejected_invalid`, `rejected_not_combinable`, or `rejected_not_combinable_with_promotion`.
+- For array inputs, reports code outcomes in `couponStatus` as `applied`, `rejected_invalid`, `rejected_not_combinable`, or `rejected_not_combinable_with_promotion`. A coupon validation failure for a single-string input fails the request instead.
 - Treats coupons submitted with `couponSource: "auto"` as storefront auto-flow coupons for manual-entry validation; they do not take priority over manual coupons during selection.
 - Allocates approved discounts to order lines and, for bundle lines, to their components without exceeding the taxable value of any line or component. A configured coupon discount cap can further limit the coupon-sourced discount on each line; automatic pricing rules and catalog-sale markdowns are not subject to that cap.
 - Returns the computed totals and line items, including server-calculated discount allocations when applicable. The persisted tax lines and totals use those same allocations and the resulting reduced taxable base.
@@ -324,7 +324,7 @@ For guest checkout, this endpoint is protected by reCAPTCHA when `recaptcha.enab
 
 Call `POST /orders` only after preview succeeds. This endpoint turns the committed cart into a persisted order. It does not start payment.
 
-The order-create body accepts the same coupon selection as preview: `couponCode` can be a single code or an array, and `couponSource` can be a single value or an index-aligned array. Send the values used for preview unchanged with the estimate token. When testing promotions with `simulateDate`, send the same simulated timestamp used for preview. The server verifies the selected coupon combination and stores the resulting discounts; invalid or non-combinable codes are reported through `couponStatus` during preview rather than being applied to the order.
+The order-create body accepts the same coupon selection as preview: `couponCode` can be a single code or an array, and `couponSource` can be a single value or an index-aligned array. Send the values used for preview unchanged with the estimate token. When testing promotions with `simulateDate`, send the same simulated timestamp used for preview. The server verifies the selected coupon combination and stores the resulting discounts; for array inputs, invalid or non-combinable codes are reported through `couponStatus` during preview rather than being applied to the order. A coupon validation failure for a single-string input fails preview.
 
 Guest checkout is supported. Authenticated callers must have `orders:write`, and customer-scoped callers can only create orders for their own email address. If the checkout customer email differs from the signed-in account email, order creation is rejected with the `ADOBE_COMMERCE_CUSTOMER_EMAIL_MISMATCH` error code.
 
