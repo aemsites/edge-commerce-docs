@@ -413,9 +413,9 @@ PayPal can be configured with an order review step independently for standard ch
 
 The confirmation request requires an idempotency key. Concurrent confirmation requests are serialized, and retries with the same key replay the stored result or return a retryable response while another confirmation is in progress. An unexpected confirmation failure returns a retryable `503`; a non-retryable failed confirmation returns a customer-safe `checkoutFailure` outcome of `retry` or `contact_support`, plus `cancelled: true` when the order has moved to `payment_cancelled`, so the storefront can either allow another attempt or send the buyer to customer support.
 
-Failed orders expose the customer-safe outcome at `order.payment.checkoutFailure`. The value is `retry` when the buyer may try the payment again after an authorization-stage decline, or `contact_support` when the failure requires customer support. The field is absent for successful orders and buyer cancellations. Raw payment, fraud, and provider failure reasons are not exposed in customer-readable order data; technical reasons and diagnostics remain in the admin-only order journal.
+Failed orders expose the customer-safe outcome at `order.payment.checkoutFailure`. The value is `retry` for authorization-stage declines and capture errors, or `contact_support` when the failure requires customer support. The field is absent for successful orders and buyer cancellations. Raw payment, fraud, and provider failure reasons are not exposed in customer-readable order data; technical reasons and diagnostics remain in the admin-only order journal.
 
-Payment failures recorded on an order use `retry` for authorization-stage declines and `contact_support` for other terminal failures. Buyer cancellations have no failure outcome. Technical provider reasons and diagnostics remain in the admin-only order journal.
+Payment failures recorded on an order use `retry` for authorization-stage declines and capture errors, and `contact_support` for other terminal failures. Buyer cancellations have no failure outcome. Technical provider reasons and diagnostics remain in the admin-only order journal.
 
 When configuring PayPal order review, provide a secure `reviewUrl`. The API appends the order ID as a query parameter. A review URL is required when order review is enabled for either checkout flow.
 
