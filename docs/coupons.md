@@ -209,7 +209,7 @@ The optional `limit` query parameter controls the number of codes returned per p
 
 Coupon codes accept uppercase letters, digits, hyphens, and underscores, up to 64 characters. Case is normalized: a customer entering `save10` is treated the same as `SAVE10`.
 
-Codes also support an optional tracking suffix separated by `+`. The suffix is stripped before validation and does not affect which code is looked up, but it is preserved in the order's discount record for attribution. This allows a single base code to be distributed across multiple channels while tracking which channel drove each redemption.
+Codes also accept an optional tracking suffix separated by `+`. The suffix does not affect which code is looked up and is not preserved in the order's discount record: the discount ID contains only the stored base code, such as `coupon:SAVE10`.
 
 ```text
 SAVE10+FACEBOOK     → base code: SAVE10, source: FACEBOOK
