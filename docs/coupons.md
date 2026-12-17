@@ -254,7 +254,7 @@ curl -X POST "https://api.adobecommerce.live/{org}/sites/{site}/estimate/shippin
 
 ### Validation sequence
 
-When a coupon code is submitted, the following checks are performed in order. Any failure stops validation and returns a `422` response.
+When a coupon code is submitted, the following checks are performed in order. A failure stops validation for that code. Single-string inputs return HTTP 422 on coupon validation failure, except in shipping estimates, which ignore failed codes even for single-string inputs. Arrays allow other codes to be evaluated without failing the request.
 
 | Check | Error code |
 |-------|-----------|
@@ -269,9 +269,9 @@ When a coupon code is submitted, the following checks are performed in order. An
 | Per-customer limit not exhausted (when email is known) | `ADOBE_COMMERCE_COUPON_EXHAUSTED` |
 | At least one cart line is eligible and can receive savings | `ADOBE_COMMERCE_COUPON_PRODUCT_NOT_ELIGIBLE` |
 
-For a single submitted code, failures return HTTP 422 with the human-readable message `"coupon not applicable"` regardless of the specific reason. For an array of codes, coupon validation failures are reported as `rejected_invalid` in `couponStatus`, allowing other valid codes to be evaluated. A valid code that cannot be included in the selected stacking combination is reported as `rejected_not_combinable`. A valid code whose otherwise eligible lines are all blocked by catalog promotions and produce no savings on another compatible price is reported as `rejected_not_combinable_with_promotion`.
+Outside shipping estimates, for a single submitted code, failures return HTTP 422 with the human-readable message `"coupon not applicable"` regardless of the specific reason. For an array of codes, coupon validation failures are reported as `rejected_invalid` in `couponStatus`, allowing other valid codes to be evaluated. A valid code that cannot be included in the selected stacking combination is reported as `rejected_not_combinable`. A valid code whose otherwise eligible lines are all blocked by catalog promotions and produce no savings on another compatible price is reported as `rejected_not_combinable_with_promotion`.
 
-The machine-readable error code for single-code failures is available in the `x-error-code` response header for programmatic branching. This ensures that the error messages shown to customers do not reveal whether a code exists, has expired, or has been exhausted.
+Outside shipping estimates, the machine-readable error code for single-code failures is available in the `x-error-code` response header for programmatic branching. This ensures that the error messages shown to customers do not reveal whether a code exists, has expired, or has been exhausted.
 
 ## Stacking behavior
 
