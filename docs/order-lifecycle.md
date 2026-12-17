@@ -168,7 +168,7 @@ The response includes the calculated totals and a signed [`estimateToken`](#esti
 
 ```json
 {
-  "subtotal": "89.99",
+  "subtotal": "99.99",
   "taxAmount": "7.42",
   "shippingMethod": {
     "id": "standard-us",
