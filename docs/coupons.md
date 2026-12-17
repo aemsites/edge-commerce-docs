@@ -78,7 +78,7 @@ To retrieve, update, or delete a type, use `GET`, `PUT`, or `DELETE` at `/{org}/
 | `country` | string | No | ISO 3166-1 alpha-2 code. Coupon is only valid for orders with a matching country. Mutually exclusive with `countries` |
 | `countries` | string[] | No | Array of ISO 3166-1 alpha-2 codes. Coupon is only valid for orders from one of these countries. Mutually exclusive with `country` |
 | `locale` | string | No | Locale string (e.g., `"en-US"`). Limits the coupon to that locale |
-| `defaultUsageLimit` | number | No | Default `usageLimit` applied to codes created under this type when no explicit limit is given |
+| `defaultUsageLimit` | number | No | Stored on the type but not inherited by created codes. Set `usageLimit` explicitly on each code or batch request; otherwise it is `null` |
 | `defaultUsesPerCode` | number | No | Default `usesPerCustomer` applied to codes created under this type |
 | `notes` | string | No | Internal notes. Not surfaced to customers |
 
