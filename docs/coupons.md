@@ -258,7 +258,7 @@ When a coupon code is submitted, the following checks are performed in order. A 
 
 | Check | Error code |
 |-------|-----------|
-| Code format (valid characters, max 64 chars, at most one `+`) | `ADOBE_COMMERCE_COUPON_INVALID_FORMAT` |
+| Tracking format (at most one `+`; if present, a non-empty suffix containing only letters, digits, hyphens, or underscores). Checkout parsing does not check base-code characters or length | `ADOBE_COMMERCE_COUPON_INVALID_FORMAT` |
 | Code exists | `ADOBE_COMMERCE_COUPON_NOT_FOUND` |
 | Code is active | `ADOBE_COMMERCE_COUPON_INACTIVE` |
 | Code has not expired | `ADOBE_COMMERCE_COUPON_EXPIRED` |
