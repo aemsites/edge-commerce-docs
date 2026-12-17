@@ -283,7 +283,7 @@ The `stackable` field controls how the selected coupons interact with automatic 
 
 After a successful order payment, the system asynchronously increments usage for each applied coupon that contributed a positive discount or applicable free shipping for the selected shipping method. A coupon that was selected but contributed no discount, was clamped by line balances or a line discount cap, or did not cover the selected shipping type does not consume usage.
 
-When `usesPerCustomer` is set on the code, a separate per-email usage record is also updated. The per-customer check is performed at estimate time using the customer's email — if no email is available (for example, a guest checkout before the email step), the per-customer limit is not enforced at estimate time and is checked again at order-preview time when the email is known.
+Payment completion updates only the code's total usage count; it does not update a per-email usage record, even when `usesPerCustomer` is set. The per-customer check is performed at estimate time using the customer's email — if no email is available (for example, a guest checkout before the email step), the per-customer limit is not enforced at estimate time and is checked again at order-preview time when the email is known.
 
 ## Next steps
 
