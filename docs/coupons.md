@@ -74,7 +74,7 @@ To retrieve, update, or delete a type, use `GET`, `PUT`, or `DELETE` at `/{org}/
 | `includedProducts` | array | No | Restricts the discount to specific products. Each entry is a product path string or a `{ path, sku }` object |
 | `excludedProducts` | array | No | Excludes specific products from the discount scope. Mutually exclusive with `includedProducts` |
 | `includedCategories` | string[] | No | Restricts the discount to items in these categories |
-| `excludedCategories` | string[] | No | Excludes items in these categories from the discount scope. Mutually exclusive with `includedCategories` |
+| `excludedCategories` | string[] | No | Excludes items in these categories from the discount scope. May be combined with `includedCategories`, but a category cannot appear in both lists |
 | `country` | string | No | ISO 3166-1 alpha-2 code. Coupon is only valid for orders with a matching country. Mutually exclusive with `countries` |
 | `countries` | string[] | No | Array of ISO 3166-1 alpha-2 codes. Coupon is only valid for orders from one of these countries. Mutually exclusive with `country` |
 | `locale` | string | No | Locale string (e.g., `"en-US"`). Limits the coupon to that locale |
