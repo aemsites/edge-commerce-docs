@@ -64,7 +64,7 @@ Before you begin:
 
 - [Ingest your products](/data-ingestion).
 - Obtain an Edge Delivery admin token with `config:write` permission for the site, which is needed to update its public configuration. See [Update network configuration via API](/network#update-network-configuration-via-api) for the same endpoint.
-- Obtain a Edge Commerce bearer token with `index:write` permission for the organization and site to create an index.
+- Obtain a [Edge Commerce bearer token](/authentication/service-tokens#create-a-service-token) with `index:write` permission for the organization and site to create an index.
 - Configure [URL routing](/network) so index, sitemap, and feed URLs reach the product pipeline.
 
 ### Step 1: Configure the product indexer
