@@ -20,13 +20,13 @@ sources:
 
 # Order lifecycle
 
-The Edge Commerce API supports guest and authenticated checkout. Cart estimates help the shopper make choices; preview calculates the selected order and returns a signed estimate token; order creation persists a `pending` order. Payment starts only after that order exists.
+Checkout separates cart calculations, order creation, and payment. Estimates help the shopper choose products and shipping. Preview calculates the selected order and returns a signed estimate token. Creation uses that token to persist a `pending` order, which can then accept payment initiation.
 
-This guide explains those handoffs, the resulting order states, and the safeguards that keep previewed totals and payment attempts consistent.
+The Edge Commerce API supports both guest and authenticated checkout. This guide explains the call sequence, order states, and safeguards that keep previewed totals and payment attempts consistent.
 
 ## Which API to call when
 
-Choose the call for the checkout decision being made:
+Choose the call for the shopper's next decision or the integration's task:
 
 | Shopper or system moment | Call this API | Role in the lifecycle |
 |--------------------------|---------------|-----------------------|
@@ -41,7 +41,7 @@ Choose the call for the checkout decision being made:
 | Admin or integration needs order reporting | `GET /{org}/sites/{site}/orders` | Lists orders by time range or state |
 | Integration needs to attach metadata | `PATCH /{org}/sites/{site}/orders/{orderId}/custom` | Sets or removes custom order fields |
 
-Use estimates while the cart changes, preview the selected cart before submission, and create the order with that preview's token. Then initiate payment. PayPal order review adds an explicit confirmation or cancellation after buyer approval.
+Use estimates while the cart changes, preview the selected cart before submission, and create the order with that preview's token. Then initiate payment. PayPal order review adds confirmation or cancellation after buyer approval.
 
 ## Lifecycle summary
 
@@ -69,13 +69,13 @@ Use estimates while the cart changes, preview the selected cart before submissio
 | `payment_completed` | Payment processing completed successfully |
 | `payment_cancelled` | The buyer cancelled, the provider declined, fraud evaluation failed, or another failure ended the payment flow |
 
-Only `pending` orders accept a new payment initiation. Reuse the same idempotency key when retrying an initiation: a stored result is replayed even if the order has since left `pending`.
+Only `pending` orders accept a new payment initiation. When retrying an initiation, reuse its idempotency key: the API replays a stored result even if the order has since left `pending`.
 
 ## Example checkout sequence
 
 This guest example assumes a configured site with the illustrated product, shipping method, coupon, and payment provider. Replace the sample catalog and configuration values with your site's values. Responses are illustrative excerpts, not results from an executed checkout.
 
-If reCAPTCHA is enabled for the site, obtain the appropriate token for each preview or creation action and send it in `X-Recaptcha-Token`. No signed-in customer session is required for these guest checkout calls.
+No signed-in customer session is required for these guest checkout calls. If reCAPTCHA is enabled, obtain the token for each preview or creation action and send it in `X-Recaptcha-Token`.
 
 ### 1. Estimate available shipping methods
 
@@ -104,7 +104,7 @@ curl -X POST "https://api.adobecommerce.live/{org}/sites/{site}/estimate/shippin
   }'
 ```
 
-Let the shopper select one of the returned rate IDs. In this example, `SAVE10` is an eligible fixed $10 coupon; it does not make shipping free.
+Let the shopper select one of the returned rate IDs. Here, `SAVE10` is an eligible fixed $10 coupon; it does not make shipping free.
 
 ```json
 {
@@ -124,7 +124,7 @@ Let the shopper select one of the returned rate IDs. In this example, `SAVE10` i
 
 ### 2. Preview the selected order
 
-After shipping selection, call `POST /orders/preview` with the selected method and checkout details. Use the returned totals for order review and keep the [`estimateToken`](#estimate-tokens) for creation.
+After shipping selection, call `POST /orders/preview` with the selected method and checkout details. Display the returned totals for order review and retain the [`estimateToken`](#estimate-tokens) for creation.
 
 ```bash
 curl -X POST "https://api.adobecommerce.live/{org}/sites/{site}/orders/preview" \
@@ -165,7 +165,7 @@ curl -X POST "https://api.adobecommerce.live/{org}/sites/{site}/orders/preview" 
   }'
 ```
 
-The server calculates discounts and tax. The excerpt below shows a $99.99 merchandise subtotal, a $10 coupon allocation, $7.42 tax, and $8.95 shipping, giving a $106.36 total. Tax and shipping depend on site configuration and the submitted order.
+The server calculates discounts and tax. This excerpt shows a $99.99 merchandise subtotal, a $10 coupon allocation, $7.42 tax, and $8.95 shipping, giving a $106.36 total. Tax and shipping depend on site configuration and the submitted order.
 
 ```json
 {
@@ -196,13 +196,13 @@ The server calculates discounts and tax. The excerpt below shows a $99.99 mercha
 }
 ```
 
-For multiple coupon codes, the API makes a best-effort selection under the site's stacking rules and reports outcomes in `couponStatus`. It does not guarantee the lowest total across overlapping promotions. A coupon may use a compatible promotional or non-promotional price for its calculation while the line keeps its lowest charged promotion price. If all otherwise eligible lines block the coupon and no alternative price produces savings, an array input reports `rejected_not_combinable_with_promotion`; a single-string input fails preview instead.
+With multiple coupon codes, selection is best-effort under the site's stacking rules, and `couponStatus` reports the outcomes. Selection does not guarantee the lowest total across overlapping promotions. A coupon may use a compatible promotional or non-promotional price for its calculation while the line keeps its lowest charged promotion price. If all otherwise eligible lines block the coupon and no alternative price produces savings, an array input reports `rejected_not_combinable_with_promotion`; a single-string input fails preview instead.
 
 For bundles, component discount allocations break down the parent allocation. Use either the parent or component allocations to calculate effective prices; never subtract both.
 
 ### 3. Create the order with the estimate token
 
-Submit to the same organization and site used for preview. Keep the customer, shipping, items, coupon selection, selected shipping method, and checkout context consistent with the reviewed order, and add the returned token. Re-preview if a change could affect totals or eligibility, even when that field is not checked by the token.
+Submit to the same organization and site used for preview. Keep the customer, shipping, items, coupon selection, selected shipping method, and checkout context consistent with the reviewed order, and add the returned token. Re-preview if a change could affect totals or eligibility, even when the token does not check that field.
 
 ```bash
 curl -X POST "https://api.adobecommerce.live/{org}/sites/{site}/orders" \
@@ -244,7 +244,7 @@ curl -X POST "https://api.adobecommerce.live/{org}/sites/{site}/orders" \
   }'
 ```
 
-Check that the response contains `order.id` and `state: "pending"`. Retain the returned full or friendly ID for payment; creation has not charged the shopper.
+Verify that the response contains `order.id` and `state: "pending"`. Retain the returned full or friendly ID for payment. Creating the order has not charged the shopper.
 
 ```json
 {
@@ -286,7 +286,7 @@ For a redirect result, follow `redirectUrl`. This starts the provider flow; it i
 
 ## Estimate before creating an order
 
-Use the estimate APIs for provisional cart decisions: products, quantities, address, shipping country, coupons, and shipping selection. See [Estimates and cart totals](/estimates) for examples and discount behavior.
+Use estimates for provisional cart decisions: products, quantities, address, shipping country, coupons, and shipping selection. See [Estimates and cart totals](/estimates) for examples and discount behavior.
 
 `POST /estimate/{estimateType}` supports four modes:
 
@@ -301,9 +301,9 @@ These calls support cart pages, shipping selection, and wallet address callbacks
 
 ## Preview the selected order
 
-Call `POST /orders/preview` once the shopper selects shipping and is ready to submit. Preview validates the cart, applies eligible merchandise discounts before tax, and calculates totals for the selected method. Its signed `estimateToken` carries those results into order creation without recalculating them.
+Call `POST /orders/preview` once the shopper selects shipping and is ready to submit. Preview validates the cart, applies eligible merchandise discounts before tax, and calculates totals for the selected method. Its signed `estimateToken` carries those results into creation without recalculating them.
 
-For non-production promotion testing, use the `simulateDate` query parameter on preview, such as `POST /orders/preview?simulateDate={iso-timestamp}`. It applies only in `dev`, `ci`, or `stage` with the site's base configuration set to `timeTravel.enabled: true` and a valid ISO 8601 value; otherwise it is silently ignored. It does not apply in production or `next`. When applied, preview returns `simulatedAt` in its JSON body and includes that timestamp in the token's estimates. Order creation preserves those estimates through the token; repeating `simulateDate` on creation does not select its pricing timestamp.
+For non-production promotion testing, pass `simulateDate` as a query parameter on preview: `POST /orders/preview?simulateDate={iso-timestamp}`. It applies only in `dev`, `ci`, or `stage`, with the site's base configuration set to `timeTravel.enabled: true` and a valid ISO 8601 value. Otherwise, it is silently ignored; it does not apply in production or `next`. When applied, preview returns `simulatedAt` in its JSON body and includes the timestamp in the token's estimates. Creation preserves those estimates through the token. Repeating `simulateDate` on creation does not select its pricing timestamp.
 
 Preview:
 
@@ -324,7 +324,7 @@ Guest preview can be reCAPTCHA-gated when `recaptcha.enabled` is configured. See
 
 After preview succeeds and the shopper accepts its totals, call `POST /orders` with the token. Creation persists the order; it does not initiate payment.
 
-`couponCode` accepts a string or array, and `couponSource` accepts one value or an index-aligned array. Preserve the preview's coupon inputs. With a valid token, creation uses the locked discounts rather than re-evaluating coupon eligibility. Preview reports array-input rejections through `couponStatus`; a single-string validation failure stops preview. For simulated promotion testing, pass the preview token to preserve its simulated estimates, rather than relying on a creation-time query parameter.
+`couponCode` accepts a string or array, and `couponSource` accepts one value or an index-aligned array. Preserve both inputs from preview. With a valid token, creation uses the locked discounts rather than re-evaluating coupon eligibility. Preview reports array-input rejections through `couponStatus`; a single-string validation failure stops preview. For simulated promotion testing, use the preview token to preserve the simulated estimates, rather than relying on a creation-time query parameter.
 
 Guest creation is supported. Authenticated callers need `orders:write` for the organization and site. Customer-scoped callers must use their own email address; a different address is rejected with `ADOBE_COMMERCE_CUSTOMER_EMAIL_MISMATCH`.
 
@@ -333,7 +333,7 @@ At creation, the API:
 - Validates the order schema.
 - Checks current item prices and countries when no estimate token is supplied; with a token, it uses the pricing validated during preview.
 - Verifies a supplied token's signature, expiry, organization, site, and selected request inputs.
-- Checks free-item quantities against the token's approved grants and rejects unauthorized free items.
+- With a token, checks free-item quantities against its approved grants and rejects unauthorized free items.
 - Creates or associates the customer profile as needed.
 - Sets `customerType` to `registered` for an authenticated human caller with an email, or `guest` for unauthenticated and service-token checkout.
 - Sets `customerCreated` to `true` when checkout creates a new customer profile, otherwise `false`.
@@ -341,21 +341,21 @@ At creation, the API:
 - Copies trusted line discount allocations from the verified token onto the stored items.
 - Records the initial order history entry.
 
-The response is `{ "order": { ... } }`. `customerType` and `customerCreated` come from server-side authentication and customer-profile context; clients cannot set them.
+The response is `{ "order": { ... } }`. `customerType` and `customerCreated` are server-generated from authentication and customer-profile context; clients cannot set them.
 
 ### Price and bundle validation
 
-Preview accepts the stored product price or a matching active catalog-promotion price, subject to the site's price-consistency configuration. Tokenless creation checks the submitted item price against current product or active promotion data. With a valid token, creation retains the previewed pricing even if a catalog promotion starts or ends between the two calls.
+Preview accepts the stored product price or a matching active catalog-promotion price, subject to the site's price-consistency configuration. Without a token, creation checks submitted item prices against current product or active promotion data. With a valid token, it retains the previewed pricing even if a catalog promotion starts or ends between the two calls.
 
-Bundle composition is also checked against the previewed snapshot, including resolved components, component prices, and tax classifications. A change causes a consistency error rather than silently changing the bundle's price or tax basis under the old totals.
+When a token is supplied, creation also compares bundle composition with the previewed snapshot, including resolved components, component prices, and tax classifications. A change causes a consistency error instead of silently changing the bundle under the old totals.
 
 On a bundle mismatch, discard the old token, preview the current cart again, show the refreshed totals, and retry creation with the new token. Use the same recovery for an invalid, expired, or mismatched estimate token.
 
 ## Estimate tokens
 
-An `estimateToken` is an opaque, signed value returned by `POST /orders/preview`. It carries the preview's selected-method estimate and binds selected request inputs to the subsequent creation call for the same organization and site.
+An `estimateToken` is an opaque, signed value returned by `POST /orders/preview`. It carries the selected-method estimate and binds selected request inputs to creation for the same organization and site.
 
-The token protects the handoff, not every field in the checkout request. Creation verifies the signed estimates and compares the selected inputs; it does not recalculate locked prices or coupons against the current promotion window.
+The token protects the handoff, not every checkout field. Creation verifies the signed estimates and selected inputs; it does not recalculate locked prices or coupons against the current promotion window.
 
 | Token-bound information | Why it matters |
 |-------------------------|----------------|
@@ -366,11 +366,11 @@ The token protects the handoff, not every field in the checkout request. Creatio
 | Payment method and checkout context | Checks `paymentMethod`, `checkoutFlow`, and `entryPoint` |
 | Selected cart and location inputs | Checks ordered item inputs, coupon codes, shipping country, state, and postal prefix |
 
-Item checks include SKU, product path, quantity, final and regular price, and supplied weight and selected options. The token does not check every customer or address field. Preserve the reviewed checkout details and re-preview whenever a change could affect coupon eligibility or tax; token acceptance alone does not establish that those details were re-evaluated. Preserve `couponSource` as checkout guidance, not because it is token-bound.
+Item checks include SKU, product path, quantity, final and regular price, and selected options. The token does not check every customer or address field. Preserve the reviewed details and re-preview whenever a change could affect coupon eligibility or tax. Token acceptance alone does not establish that those details were re-evaluated. Preserve `couponSource` as checkout guidance, not because it is token-bound.
 
-For bundles, creation compares the resolved components, component prices, and tax classifications with the token's previewed composition. A catalog change to those values requires a new preview.
+For bundles, creation compares resolved components, component prices, and tax classifications with the previewed composition. A catalog change to those values requires a new preview.
 
-Treat the token as opaque: do not parse or modify it, or use it as display data. Render the review screen from preview's response fields and pass the token unchanged to creation.
+Treat the token as opaque. Do not parse or modify it, or use it as display data. Render the review screen from preview's response fields and pass the token unchanged to creation.
 
 Request a new preview when the shopper changes anything that can affect totals or eligibility:
 
@@ -399,27 +399,27 @@ Payment request fields:
 
 For `paypal-express`, also send `paypalOrderId` and `paypalSessionToken` from session creation. A missing, invalid, expired, or differently bound capability is rejected with HTTP 403.
 
-Guest initiation is supported. State checks, idempotency, provider configuration checks, attempt limits, and configured fraud evaluation constrain payment attempts. A new idempotency key does not bypass the requirement that an order be `pending`.
+Guest initiation is supported. State checks, idempotency, provider configuration checks, attempt limits, and configured fraud evaluation constrain attempts. A new idempotency key does not bypass the requirement that an order be `pending`.
 
 See [Payments overview](/checkout/payments/overview) for provider-specific requests and actions.
 
 ## Payment result handling
 
-Redirect-based initiation moves an order to `payment_processing` and returns the provider action. Successful-payment handling verifies the provider result before completing the order. Cancellation callbacks and the PayPal review handoff have different behavior; a browser return alone is not payment confirmation.
+Redirect-based initiation moves an order to `payment_processing` and returns the provider action. Successful-payment handling verifies the provider result before completing the order. Cancellation callbacks and the PayPal review handoff work differently: a browser return alone is not payment confirmation.
 
 PayPal Express checks the approved PayPal status and amount against the stored order before capture. A mismatch cancels the flow without capturing payment.
 
 PayPal order review can be enabled independently for standard and express checkout. Approval then moves the order to `payment_requires_confirmation` instead of immediately processing capture. Standard redirect checkout sends the shopper to the configured review page. Express returns a `review` action without a review URL or redirect, so the storefront handles navigation. Display the final review and call `POST /orders/{orderId}/payments/confirm` to process the approved payment, or `POST /orders/{orderId}/payments/cancel` if the shopper abandons it.
 
-Confirmation requires an idempotency key. Concurrent confirmations are serialized; same-key retries replay a stored result or receive a retryable response while confirmation is in progress. Concurrent-confirmation conflicts, confirmation-claim write failures, and transient capture errors can return retryable HTTP 503. A non-retryable failed confirmation returns `checkoutFailure: "retry"` or `"contact_support"`, with `cancelled: true` when the order was cancelled. The result can also be `pending`, so do not treat every successful HTTP response as completed payment.
+Confirmation requires an idempotency key. Concurrent confirmations are serialized; same-key retries replay a stored result or receive a retryable response while confirmation is in progress. Concurrent confirmations and transient errors during confirmation can return retryable HTTP 503. Retry with the same key. A non-retryable failed confirmation returns `checkoutFailure: "retry"` or `"contact_support"`, with `cancelled: true` when the order was cancelled. Confirmation can also return `pending`: a successful HTTP response does not necessarily mean payment completed.
 
 Failed orders expose the customer-safe outcome at `order.payment.checkoutFailure`. `retry` covers authorization-stage declines and capture errors; `contact_support` covers other terminal failures. Successful orders and buyer cancellations have no failure outcome. Technical provider and fraud reasons remain in the admin-only journal rather than customer-readable failure fields.
 
-Use the outcome to choose storefront messaging and recovery. If the order is `payment_cancelled`, a retry message does not authorize a new payment initiation on that order: restart checkout rather than retrying its confirmation indefinitely.
+Use the outcome to choose storefront messaging and recovery. If the order is `payment_cancelled`, a retry message does not authorize another payment initiation on that order. Restart checkout rather than repeatedly confirming the cancelled order.
 
 Configure an HTTPS `reviewUrl` when order review is enabled for either flow. For standard redirect checkout, the API appends `orderId` as a query parameter. Express navigation remains the storefront's responsibility.
 
-Wallet and direct-charge flows can finish during initiation, without a browser redirect. This does not always mean they skip `payment_processing`: Chase Wallet records that state while charging, whereas PayPal Express can complete inline without it.
+Wallet and direct-charge flows can finish during initiation without a browser redirect. They do not always skip `payment_processing`: Chase Wallet records that state while charging, whereas PayPal Express can complete inline without it.
 
 Some PayPal payments can be accepted before settlement. These payments move the order to `payment_pending`; the order is completed after a settlement update.
 
@@ -441,7 +441,7 @@ Site-wide listing uses `GET /orders` and requires `orders:list`. Admin sessions 
 
 The response is not paginated. The API scans orders created on each UTC day in the scan range, keeps the latest snapshot of each order, and then applies the supplied `updatedAt` bounds. An order created before the first scanned day is excluded even if it was updated inside the requested range.
 
-Customer history is a separate call, `GET /customers/{email}/orders`, requiring `orders:read` and authorization for that email, organization, and site. A customer's own history excludes `payment_cancelled` orders and excludes `pending`, `payment_processing`, and `payment_requires_confirmation` orders older than 30 minutes. Admins listing another customer and service tokens receive the full history. Individual order lookups are not subject to this history filter. See [Customers and account data](/customers).
+Customer history uses a separate call, `GET /customers/{email}/orders`, requiring `orders:read` and authorization for that email, organization, and site. A customer's own history excludes `payment_cancelled` orders. It also excludes `pending`, `payment_processing`, and `payment_requires_confirmation` orders created more than 30 minutes ago. Admins listing another customer and service tokens receive the full history. Individual order lookups are not subject to this history filter. See [Customers and account data](/customers).
 
 ## Update custom order data
 
@@ -449,7 +449,7 @@ Use `PATCH /orders/{orderId}/custom` to attach integration metadata after creati
 
 Send a flat object: a string sets or replaces a key, and `null` removes it. Each key and string value is limited to 2048 characters.
 
-The endpoint requires `orders:custom:write`; `orders:write` alone is insufficient. Use the dedicated permission when an integration needs to annotate orders without broader order-management access.
+The endpoint requires `orders:custom:write` for the organization and site; `orders:write` alone is insufficient. Use this dedicated permission when an integration needs to annotate orders without broader order-management access.
 
 See [Service tokens](/authentication/service-tokens) for scoped automation credentials.
 
@@ -459,13 +459,13 @@ Order state transitions are written to an internal order journal for admin and o
 
 ## Order confirmation email
 
-Order confirmation email is queued after payment completion. Branding and sender settings come from [Site configuration](/configuration/site#email-settings). See [Transactional email](/emails#order-confirmation-email-flow) for templates, variables, and send outcomes.
+The payment-completion flow starts order confirmation email sending. Branding and sender settings come from [Site configuration](/configuration/site#email-settings). See [Transactional email](/emails#order-confirmation-email-flow) for templates, variables, and send outcomes.
 
 For automation that sends transactional emails directly, use a service token with `emails:send` and destination scopes covering every recipient address. See [Service tokens](/authentication/service-tokens#email-destination-scopes).
 
 ## Safeguards
 
-The storefront drives checkout, but it does not control the signed estimates or payable amount:
+The storefront drives checkout, but it does not control signed estimates or the payable amount:
 
 - Guest preview and creation can be reCAPTCHA-gated when enabled; guest payment initiation is supported.
 - Preview validates item prices subject to site configuration and checks country availability. Creation verifies a supplied token, or checks current prices and countries without one.
