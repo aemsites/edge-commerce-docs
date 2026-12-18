@@ -14,7 +14,7 @@ import {
   routePattern,
 } from '../../scripts/docs/private-routes.mjs';
 
-const descriptor = (routePath, visibility = 'private') => `{
+const descriptor = (routePath, visibility = 'internal') => `{
   path: '${routePath}',
   tag: 'Indices',
   visibility: '${visibility}',
@@ -31,7 +31,7 @@ const indexCollection = {
 const indexReindex = {
   path: '/{org}/sites/{site}/index/reindex',
   tag: 'Indices',
-  visibility: 'private',
+  visibility: 'internal',
 };
 
 const cacheRoute = {
@@ -44,21 +44,22 @@ export default [
   {
     path: '/{org}/sites/{site}/auth/token',
     tag: 'Auth',
-    visibility: "private",
+    visibility: "internal",
   },
 ];
 `;
 
-test('parsePrivateRoutes returns only routes marked private', () => {
+test('parsePrivateRoutes returns internal routes and ignores public routes', () => {
   assert.deepStrictEqual(parsePrivateRoutes(DESCRIPTORS), [
     '/{org}/sites/{site}/index/reindex',
+    '/{org}/sites/{site}/cache',
     '/{org}/sites/{site}/auth/token',
   ]);
 });
 
-test('parsePrivateRoutes ignores public and internal routes', () => {
+test('parsePrivateRoutes ignores public routes', () => {
   const source = [descriptor('/a', 'public'), descriptor('/b', 'internal')].join('\n');
-  assert.deepStrictEqual(parsePrivateRoutes(source), []);
+  assert.deepStrictEqual(parsePrivateRoutes(source), ['/b']);
 });
 
 test('parsePrivateRoutes de-duplicates a route marked more than once', () => {
@@ -71,7 +72,7 @@ test('parsePrivateRoutes ignores a marker that is only mentioned in a comment', 
   const source = `${descriptor('/public', 'public')}
 
 /**
- * Superuser only: \`visibility: 'private'\` keeps it out of the public docs.
+ * Superuser only: \`visibility: 'internal'\` keeps it out of the public docs.
  */
 ${descriptor('/secret')}
 `;
@@ -96,20 +97,20 @@ test('parsePrivateRoutes allows comment lines between tag and visibility', () =>
   path: '/a',
   tag: 'Identity',
   // Internal and operational.
-  visibility: 'private',
+  visibility: 'internal',
 }`;
   assert.deepStrictEqual(parsePrivateRoutes(source), ['/a']);
 });
 
-test('parsePrivateRoutes throws when a marker cannot be paired with a path', () => {
+test('parsePrivateRoutes throws when an internal marker cannot be paired with a path', () => {
   const source = `{
   tag: 'Indices',
-  visibility: 'private',
+  visibility: 'internal',
   path: '/a',
 }`;
   assert.throws(
     () => parsePrivateRoutes(source, 'src/routes/a/openapi.js'),
-    /src\/routes\/a\/openapi\.js: 1 .*cannot tell which route is private/,
+    /src\/routes\/a\/openapi\.js: 1 .*cannot tell which route is internal/,
   );
 });
 
@@ -117,9 +118,9 @@ test('parsePrivateRoutes throws when other fields separate path from visibility'
   const source = `{
   path: '/a',
   description: 'Long description',
-  visibility: 'private',
+  visibility: 'internal',
 }`;
-  assert.throws(() => parsePrivateRoutes(source), /cannot tell which route is private/);
+  assert.throws(() => parsePrivateRoutes(source), /cannot tell which route is internal/);
 });
 
 test('routePattern matches placeholders, literal values, and URLs', () => {
@@ -142,7 +143,7 @@ test('routePattern escapes regex metacharacters in the path', () => {
   assert.ok(!re.test('/v1x0/aab'));
 });
 
-test('findLeakedRoutes reports private routes newly introduced by the LLM', () => {
+test('findLeakedRoutes reports internal routes newly introduced by the LLM', () => {
   const routes = [{ path: '/{org}/sites/{site}/index/reindex' }];
   const before = 'POST /{org}/sites/{site}/index\n';
   const after = `${before}\nPOST /{org}/sites/{site}/index/reindex\n`;
@@ -160,19 +161,27 @@ test('findLeakedRoutes ignores routes already in the document or absent from the
   assert.deepStrictEqual(findLeakedRoutes('', text, []), []);
 });
 
-test('privateRoutesRule lists private routes when there are any', () => {
+test('privateRoutesRule lists internal routes when there are any', () => {
   const rule = privateRoutesRule([
     { path: '/{org}/sites/{site}/index/reindex', file: 'src/routes/indices/openapi.js' },
   ]);
   assert.match(rule, /never document/i);
-  assert.match(rule, /visibility: 'private'/);
+  assert.match(rule, /visibility: 'internal'/);
+  assert.match(rule, /Internal routes at this commit/);
   assert.ok(rule.includes('- /{org}/sites/{site}/index/reindex (src/routes/indices/openapi.js)'));
 });
 
-test('privateRoutesRule keeps the generic rule when there are no private routes', () => {
+test('privateRoutesRule keeps the rule, without a list, when there are no internal routes', () => {
   const rule = privateRoutesRule([]);
-  assert.match(rule, /superuser-only/);
-  assert.doesNotMatch(rule, /Private routes at this commit/);
+  assert.match(rule, /never document/i);
+  assert.doesNotMatch(rule, /Internal routes at this commit/);
+});
+
+test('privateRoutesRule excludes internal routes and documents public routes normally', () => {
+  const rule = privateRoutesRule([{ path: '/a', file: 'f.js' }]);
+  assert.match(rule, /visibility: 'internal'/);
+  assert.match(rule, /Routes marked `public` are documented normally/);
+  assert.doesNotMatch(rule, /visibility: 'private'/);
 });
 
 function git(cwd, ...args) {
@@ -180,7 +189,7 @@ function git(cwd, ...args) {
 }
 
 function makeRepo(files) {
-  const dir = mkdtempSync(path.join(tmpdir(), 'private-routes-'));
+  const dir = mkdtempSync(path.join(tmpdir(), 'internal-routes-'));
   git(dir, 'init', '-q');
   git(dir, 'config', 'user.email', 'test@example.com');
   git(dir, 'config', 'user.name', 'Test');
@@ -194,7 +203,7 @@ function makeRepo(files) {
   return { dir, ref: git(dir, 'rev-parse', 'HEAD') };
 }
 
-test('findPrivateRoutes reads private routes from the source repo at a commit', () => {
+test('findPrivateRoutes reads internal routes from the source repo at a commit', () => {
   const { dir, ref } = makeRepo({
     'src/routes/indices/openapi.js': DESCRIPTORS,
     // Outside src/**/openapi.js, so it must not be scanned.
@@ -203,6 +212,7 @@ test('findPrivateRoutes reads private routes from the source repo at a commit', 
   try {
     assert.deepStrictEqual(findPrivateRoutes(dir, ref), [
       { path: '/{org}/sites/{site}/index/reindex', file: 'src/routes/indices/openapi.js' },
+      { path: '/{org}/sites/{site}/cache', file: 'src/routes/indices/openapi.js' },
       { path: '/{org}/sites/{site}/auth/token', file: 'src/routes/indices/openapi.js' },
     ]);
   } finally {
@@ -210,7 +220,33 @@ test('findPrivateRoutes reads private routes from the source repo at a commit', 
   }
 });
 
-test('findPrivateRoutes returns an empty list when nothing is private', () => {
+test('findPrivateRoutes scans descriptor files with alternate openapi suffixes', () => {
+  const { dir, ref } = makeRepo({
+    'src/routes/orders/journal.openapi.js': descriptor('/orders/journal'),
+    'src/routes/orders/payments/reconcile.openapi.js': descriptor('/orders/payments/reconcile'),
+    'src/routes/payments/chase-reconcile.openapi.js': descriptor('/payments/reconcile'),
+    'src/routes/price-rules/cart-openapi.js': descriptor('/price-rules/cart'),
+    'src/routes/price-rules/catalog-openapi.js': descriptor('/price-rules/catalog'),
+    'src/routes/indices/openapi.js': descriptor('/indices/reindex'),
+  });
+  try {
+    assert.deepStrictEqual(
+      findPrivateRoutes(dir, ref).map(({ path: routePath }) => routePath).sort(),
+      [
+        '/indices/reindex',
+        '/orders/journal',
+        '/orders/payments/reconcile',
+        '/payments/reconcile',
+        '/price-rules/cart',
+        '/price-rules/catalog',
+      ].sort(),
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('findPrivateRoutes returns an empty list when nothing is internal', () => {
   const { dir, ref } = makeRepo({
     'src/routes/indices/openapi.js': descriptor('/a', 'public'),
   });
@@ -235,9 +271,9 @@ test('findPrivateRoutes de-duplicates a route declared in several files', () => 
   }
 });
 
-test('findPrivateRoutes fails closed on a marker it cannot pair with a path', () => {
+test('findPrivateRoutes fails closed on an internal marker it cannot pair with a path', () => {
   const { dir, ref } = makeRepo({
-    'src/routes/a/openapi.js': "{\n  visibility: 'private',\n  path: '/a',\n}",
+    'src/routes/a/openapi.js': "{\n  visibility: 'internal',\n  path: '/a',\n}",
   });
   try {
     assert.throws(() => findPrivateRoutes(dir, ref), /src\/routes\/a\/openapi\.js/);
@@ -247,7 +283,7 @@ test('findPrivateRoutes fails closed on a marker it cannot pair with a path', ()
 });
 
 test('findPrivateRoutes surfaces git failures other than "no match"', () => {
-  const dir = mkdtempSync(path.join(tmpdir(), 'private-routes-notrepo-'));
+  const dir = mkdtempSync(path.join(tmpdir(), 'internal-routes-notrepo-'));
   try {
     assert.throws(() => findPrivateRoutes(dir, 'HEAD'));
   } finally {

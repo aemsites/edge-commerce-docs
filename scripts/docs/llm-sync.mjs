@@ -364,13 +364,13 @@ async function main() {
   // Read the style guide once.
   const styleGuide = await readFile(STYLE_GUIDE_PATH, 'utf-8');
 
-  // Routes the source repo marks `visibility: 'private'` must never reach the
+  // Routes the source repo marks `visibility: 'internal'` must never reach the
   // public docs. They feed an explicit prompt rule, and LLM output that
   // introduces one is discarded below.
   const privateRoutes = findPrivateRoutes(sourceRepoPath, sourceRef);
   const privateRule = privateRoutesRule(privateRoutes);
   if (privateRoutes.length) {
-    console.log(`🔒 Private routes excluded from docs: ${privateRoutes.map((r) => r.path).join(', ')}`);
+    console.log(`🔒 Internal routes excluded from docs: ${privateRoutes.map((r) => r.path).join(', ')}`);
   }
 
   // Scan docs/*.md
@@ -512,7 +512,7 @@ async function main() {
 
     const leaked = findLeakedRoutes(content, cleaned, privateRoutes);
     if (leaked.length) {
-      console.log(`🔒 ${file}: rewrite documents private route(s) ${leaked.join(', ')}, discarding it and bumping commit marker`);
+      console.log(`🔒 ${file}: rewrite documents internal route(s) ${leaked.join(', ')}, discarding it and bumping commit marker`);
       if (!sameCommit(source.lastReviewedCommit, sourceRef)) {
         const bumped = bumpMarkers(content, sourceRepo, sourceRef, sourceVersion);
         // eslint-disable-next-line no-await-in-loop
@@ -582,7 +582,7 @@ async function main() {
         'target for that subject.',
         '',
         privateRule,
-        'Never report a gap for a private API.',
+        'Never report a gap for an internal API.',
       ].join('\n');
 
       const gapUserPrompt = [
@@ -619,7 +619,7 @@ async function main() {
         const gapText = [gap.target, gap.title, gap.description, gap.summary].join(' ');
         const leakedInGap = findLeakedRoutes('', gapText, privateRoutes);
         if (leakedInGap.length) {
-          console.log(`🔒 Skipping gap for private route(s) ${leakedInGap.join(', ')} — ${gap.summary}`);
+          console.log(`🔒 Skipping gap for internal route(s) ${leakedInGap.join(', ')} — ${gap.summary}`);
           // eslint-disable-next-line no-continue
           continue;
         }
@@ -683,7 +683,7 @@ async function main() {
 
           const leakedInAdd = findLeakedRoutes(targetContent, addCleaned, privateRoutes);
           if (leakedInAdd.length) {
-            console.log(`🔒 ${targetFile}: addition documents private route(s) ${leakedInAdd.join(', ')}, discarding it`);
+            console.log(`🔒 ${targetFile}: addition documents internal route(s) ${leakedInAdd.join(', ')}, discarding it`);
             // eslint-disable-next-line no-continue
             continue;
           }
@@ -747,7 +747,7 @@ async function main() {
 
           const leakedInNew = findLeakedRoutes('', newCleaned, privateRoutes);
           if (leakedInNew.length) {
-            console.log(`🔒 ${newFile}: new page documents private route(s) ${leakedInNew.join(', ')}, discarding it`);
+            console.log(`🔒 ${newFile}: new page documents internal route(s) ${leakedInNew.join(', ')}, discarding it`);
             // eslint-disable-next-line no-continue
             continue;
           }
