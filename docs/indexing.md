@@ -63,36 +63,30 @@ Products must match a registered index to be indexed. Product updates are saved 
 Before you begin:
 
 - [Ingest your products](/data-ingestion).
-- Obtain an admin token with `config:write` permission for the site, which is needed to update its public configuration. See [Update network configuration via API](/network#update-network-configuration-via-api) for the same endpoint.
-- Obtain a bearer token with `index:write` permission for the organization and site to create an index.
+- Obtain an Edge Delivery admin token with `config:write` permission for the site, which is needed to update its public configuration. See [Update network configuration via API](/network#update-network-configuration-via-api) for the same endpoint.
+- Obtain a [Edge Commerce bearer token](/authentication/service-tokens#create-a-service-token) with `index:write` permission for the organization and site to create an index.
 - Configure [URL routing](/network) so index, sitemap, and feed URLs reach the product pipeline.
 
 ### Step 1: Configure the product indexer
 
-Add `productIndexerConfig` to your site's public configuration to select the product properties to index. A `POST` replaces the whole `public` configuration, so save the current configuration, add the new key, and send the complete object. This example uses `jq` to add the key and keeps `public.json` as a backup:
+Add `productIndexerConfig` to your site's public configuration to select the product properties to index. A `POST` replaces the whole `public` configuration, so save the current configuration, add the new key, and send the complete object.
 
 ```bash
-# Save the current public configuration
-curl -f "https://api.aem.live/{org}/sites/{site}/config/public.json" \
-  -H "authorization: token {your-admin-token}" \
-  -o public.json
-
-# Add productIndexerConfig
-jq '.productIndexerConfig = {
-  "properties": {
-    "name": "title",
-    "path": "path",
-    "price.final": "price",
-    "brand": "brand",
-    "images[0].url": "image"
-  }
-}' public.json > public-updated.json
-
-# Send the complete configuration
-curl -X POST "https://api.aem.live/{org}/sites/{site}/config/public.json" \
-  -H "authorization: token {your-admin-token}" \
-  -H "Content-Type: application/json" \
-  --data @public-updated.json
+curl --request POST \
+  --url https://admin.hlx.page/config/{org}/sites/{site}/public.json \
+  --header 'Content-Type: application/json' \
+  --data '{
+    ...EXISTING PUBLIC CONFIG
+    "productIndexerConfig": {
+        "properties": {
+            "name": "title",
+            "path": "path",
+            "price.final": "price",
+            "brand": "brand",
+            "images[0].url": "image"
+        }
+    }
+}'
 ```
 
 Each mapping pairs a source field from [`ProductBusEntry`](/schema-reference#productbusentry) on the left with an index field name on the right. For example, `"price.final": "price"` stores the product's final price as `price`. Select the additional fields your frontend needs; `sku` and `url` are included automatically. See [Automatic and reserved fields](#automatic-and-reserved-fields) for mapping restrictions. Without `productIndexerConfig`, index entries contain only the automatic fields: `sku`, `url`, and `lastModified`. The merchant feed does not use this mapping.
@@ -139,11 +133,6 @@ Products in a deleted tagged index are not moved automatically. They rejoin an a
 
 ## How products are matched to an index
 
-| Diagram |
-| --- |
-| ![A product add or update checks whether indexTags match registered tagged indexes. If yes, every matching tagged index is selected and no path-based index is selected. Otherwise, the closest registered path-based index is selected by walking from the product directory toward the root. If none exists, the product is not indexed. Target selection does not bypass output filters or size limits. Tagged index creation requires the experimental flag and Adobe direction.](/docs/diagrams/product-index-selection-light-1155c8bc76b70cbf8adf46345bd49963eb6788191ff0cab21b5241ef326156be.jpg) |
-| ![A product add or update checks whether indexTags match registered tagged indexes. If yes, every matching tagged index is selected and no path-based index is selected. Otherwise, the closest registered path-based index is selected by walking from the product directory toward the root. If none exists, the product is not indexed. Target selection does not bypass output filters or size limits. Tagged index creation requires the experimental flag and Adobe direction.](/docs/diagrams/product-index-selection-dark-cc9a6816de107672bafbe06189d61f2450eb66d42472645ecf3bcd446c13e6fd.jpg) |
-
 A site can have indexes at multiple paths, with or without tags (see [Step 2](#step-2-create-an-index)). On a product add or update, the indexer selects targets in this order:
 
 1. Add the product to every tagged index whose tag appears in its `indexTags`.
@@ -165,6 +154,11 @@ Use path-based indexes when stable URL subpaths provide useful partitions, such 
 Use tagged indexes when products need grouping independently of URL paths, including large catalogs without a suitable path hierarchy. Choose one tag per group and include it in each assigned product's `indexTags`. Values such as `catalog-a` are examples, not reserved names.
 
 Because a product joins every matching tagged index, assign one matching tag per product when groups must be mutually exclusive. A storefront needing a combined catalog view must retrieve and combine the relevant indexes.
+
+| Diagram |
+| --- |
+| ![A product add or update checks whether indexTags match registered tagged indexes. If yes, every matching tagged index is selected and no path-based index is selected. Otherwise, the closest registered path-based index is selected by walking from the product directory toward the root. If none exists, the product is not indexed. Target selection does not bypass output filters or size limits. Tagged index creation requires the experimental flag and Adobe direction.](/docs/diagrams/product-index-selection-light-1155c8bc76b70cbf8adf46345bd49963eb6788191ff0cab21b5241ef326156be.jpg) |
+| ![A product add or update checks whether indexTags match registered tagged indexes. If yes, every matching tagged index is selected and no path-based index is selected. Otherwise, the closest registered path-based index is selected by walking from the product directory toward the root. If none exists, the product is not indexed. Target selection does not bypass output filters or size limits. Tagged index creation requires the experimental flag and Adobe direction.](/docs/diagrams/product-index-selection-dark-cc9a6816de107672bafbe06189d61f2450eb66d42472645ecf3bcd446c13e6fd.jpg) |
 
 ### Create and populate a tagged index
 
