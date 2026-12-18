@@ -72,27 +72,21 @@ Before you begin:
 Add `productIndexerConfig` to your site's public configuration to select the product properties to index. A `POST` replaces the whole `public` configuration, so save the current configuration, add the new key, and send the complete object. This example uses `jq` to add the key and keeps `public.json` as a backup:
 
 ```bash
-# Save the current public configuration
-curl -f "https://api.aem.live/{org}/sites/{site}/config/public.json" \
-  -H "authorization: token {your-admin-token}" \
-  -o public.json
-
-# Add productIndexerConfig
-jq '.productIndexerConfig = {
-  "properties": {
-    "name": "title",
-    "path": "path",
-    "price.final": "price",
-    "brand": "brand",
-    "images[0].url": "image"
-  }
-}' public.json > public-updated.json
-
-# Send the complete configuration
-curl -X POST "https://api.aem.live/{org}/sites/{site}/config/public.json" \
-  -H "authorization: token {your-admin-token}" \
-  -H "Content-Type: application/json" \
-  --data @public-updated.json
+curl --request POST \
+  --url https://admin.hlx.page/config/{org}/sites/{site}/public.json \
+  --header 'Content-Type: application/json' \
+  --data '{
+    ...EXISTING PUBLIC CONFIG
+    "productIndexerConfig": {
+        "properties": {
+            "name": "title",
+            "path": "path",
+            "price.final": "price",
+            "brand": "brand",
+            "images[0].url": "image"
+        }
+    }
+}'
 ```
 
 Each mapping pairs a source field from [`ProductBusEntry`](/schema-reference#productbusentry) on the left with an index field name on the right. For example, `"price.final": "price"` stores the product's final price as `price`. Select the additional fields your frontend needs; `sku` and `url` are included automatically. See [Automatic and reserved fields](#automatic-and-reserved-fields) for mapping restrictions. Without `productIndexerConfig`, index entries contain only the automatic fields: `sku`, `url`, and `lastModified`. The merchant feed does not use this mapping.
