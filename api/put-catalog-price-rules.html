@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Replace catalog price rules — Helix Commerce API</title>
+    <meta name="description" content="Validates and stores the full catalog price rules document, replacing any existing one. Normalizes rule paths and prices, enforces promotion-id uniqueness and start/end ordering. Coupon scope type ids must be existing coupon types when first added to a promotion; groups are free-form. Non-empty coupon scope fields are rejected on conditional promotions. Products whose effective price changes (including enable/disable) are purged from cache after the response; coupon scope changes purge nothing.">
+    <meta name="template" content="docs"/>
+    <meta name="labs" content="Commerce"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <link rel="stylesheet" href="/styles/styles.css"/>
+    <script type="importmap">
+      {
+        "imports": {
+          "prismjs": "/deps/prismjs/prism.js",
+          "da-lit": "https://da.live/deps/lit/dist/index.js",
+          "da-y-wrapper": "https://da.live/deps/da-y-wrapper/dist/index.js"
+        }
+      }
+    </script>
+    <script src="/scripts/nx.js" type="module"></script>
+    <script src="/scripts/scripts.js" type="module"></script>
+    <link rel="icon" href="data:,">
+  </head>
+  <body>
+    <header></header>
+    <main>
+      <div>
+        <p class="api-eyebrow">PriceRules</p>
+        <h1>Replace catalog price rules</h1>
+        <p class="endpoint"><span class="http-method http-put">PUT</span> <code class="http-path">/{org}/sites/{site}/price-rules/catalog</code></p>
+        <p class="api-base-url"><span class="api-base-url-label">Base URL</span> <code>https://api.adobecommerce.live</code></p>
+        <p class="api-base-url"><span class="api-base-url-label">Staging</span> <code>https://api-stage.adobecommerce.live</code></p>
+        <p>Validates and stores the full catalog price rules document, replacing any existing one. Normalizes rule paths and prices, enforces promotion-id uniqueness and start/end ordering. Coupon scope type ids must be existing coupon types when first added to a promotion; groups are free-form. Non-empty coupon scope fields are rejected on conditional promotions. Products whose effective price changes (including enable/disable) are purged from cache after the response; coupon scope changes purge nothing.</p>
+        <p class="permissions">Required permissions: <code>price_rules:write</code></p>
+        <h2>Path parameters</h2>
+        <div class="table">
+          <table>
+            <tr><td>Name</td><td>Type</td><td>Required</td><td>Description</td></tr>
+            <tr><td><code>org</code></td><td><code>string</code></td><td>yes</td><td>Organization identifier.</td></tr>
+            <tr><td><code>site</code></td><td><code>string</code></td><td>yes</td><td>Site identifier.</td></tr>
+          </table>
+        </div>
+        <h2>Query parameters</h2>
+        <div class="table">
+          <table>
+            <tr><td>Name</td><td>Type</td><td>Required</td><td>Description</td></tr>
+            <tr><td><code>active</code></td><td><code>"true"</code></td><td>no</td><td>When <code>true</code>, returns only enabled, in-window rules and does NOT require auth.</td></tr>
+          </table>
+        </div>
+        <h2>Request headers</h2>
+        <div class="table">
+          <table>
+            <tr><td>Name</td><td>Type</td><td>Required</td><td>Description</td></tr>
+            <tr><td><code>Authorization</code></td><td><code>string</code></td><td>yes</td><td>Bearer token. <code>Bearer &lt;jwt&gt;</code>.</td></tr>
+            <tr><td><code>Content-Type</code></td><td><code>string</code></td><td>yes</td><td>Must be <code>application/json</code>.</td></tr>
+          </table>
+        </div>
+        <h2>Request body</h2>
+        <div class="table">
+          <table>
+            <tr><td>Field</td><td>Type</td><td>Required</td><td>Description</td></tr>
+            <tr><td><code>promotions</code></td><td><code>object[]</code></td><td>yes</td><td></td></tr>
+          </table>
+        </div>
+        <h2>Response</h2>
+        <h3><span class="status-badge status-2xx">200</span> Rules stored (no body).</h3>
+        <h3><span class="status-badge status-4xx">400</span> Body is not an object with a promotions array, fails schema validation, has malformed promotion conditions, blank coupon scope entries, non-empty coupon scope fields on a conditional promotion (empty ones are dropped), newly referenced unknown coupon type ids (ids already stored on the same promotion are not re-checked), duplicate promotion ids, invalid timestamps, or invalid prices.</h3>
+        <div class="table">
+          <table>
+            <tr><td>Field</td><td>Type</td><td>Required</td><td>Description</td></tr>
+            <tr><td><code>code</code></td><td><code>string</code></td><td>yes</td><td>Machine-readable error code.</td></tr>
+            <tr><td><code>message</code></td><td><code>string</code></td><td>yes</td><td>Human-readable error message.</td></tr>
+            <tr><td><code>errors</code></td><td><code>object[]</code></td><td>no</td><td>Per-field validation failures.</td></tr>
+          </table>
+        </div>
+      </div>
+      <div class="code-rail">
+        <div class="code-sample">
+          <div class="code-sample-head"><span class="code-sample-title">PUT /{org}/sites/{site}/price-rules/catalog</span></div>
+          <pre><code class="language-json">{
+  "promotions": [
+    {
+      "id": "summer-sale",
+      "name": "Summer Sale",
+      "rules": [
+        {
+          "path": "/products/widget",
+          "price": "9.99"
+        },
+        {
+          "path": "/products/gadget",
+          "price": "4.99",
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "id": "flash-sale",
+      "name": "Flash Sale",
+      "excludedCouponGroups": [
+        "affiliate"
+      ],
+      "includedCouponTypes": [
+        "employee-vip"
+      ],
+      "rules": [
+        {
+          "path": "/products/widget",
+          "price": "7.99",
+          "start": "2026-12-10T00:00:00Z",
+          "end": "2026-12-15T00:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "blender-gift",
+      "name": "Free tumbler with a blender over $300",
+      "conditions": {
+        "minimumSubtotal": 300,
+        "includedCategories": [
+          "blenders"
+        ],
+        "excludedProducts": [
+          "/products/refurbished-blender"
+        ],
+        "disqualifyingCategories": [
+          "commercial"
+        ]
+      },
+      "rules": [
+        {
+          "path": "/products/tumbler",
+          "price": "0"
+        }
+      ]
+    }
+  ]
+}</code></pre>
+        </div>
+        <div class="code-sample">
+          <div class="code-sample-head"><span class="code-sample-title">Response · <span class="code-status status-4xx">400</span></span></div>
+          <pre><code class="language-json">{
+  "code": "validation_failed",
+  "message": "invalid price_rules",
+  "errors": [
+    {
+      "path": "$.promotions[].id",
+      "message": "must be unique"
+    }
+  ]
+}</code></pre>
+        </div>
+      </div>
+    </main>
+    <footer></footer>
+  </body>
+</html>

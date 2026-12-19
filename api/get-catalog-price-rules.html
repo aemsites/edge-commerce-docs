@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Retrieve catalog price rules — Helix Commerce API</title>
+    <meta name="description" content="Returns the catalog price rules document. Without ?active=true, requires auth and returns the full document; with ?active=true, returns only currently-active rules and is unauthenticated. The active view includes each promotion's coupon scope fields (coupon type ids and group names), so a storefront can tell which coupons a sale allows. With ?active=true, the simulateDate query parameter (non-production only) returns the rules active at that time instead, and the document then includes simulatedAt.">
+    <meta name="template" content="docs"/>
+    <meta name="labs" content="Commerce"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <link rel="stylesheet" href="/styles/styles.css"/>
+    <script type="importmap">
+      {
+        "imports": {
+          "prismjs": "/deps/prismjs/prism.js",
+          "da-lit": "https://da.live/deps/lit/dist/index.js",
+          "da-y-wrapper": "https://da.live/deps/da-y-wrapper/dist/index.js"
+        }
+      }
+    </script>
+    <script src="/scripts/nx.js" type="module"></script>
+    <script src="/scripts/scripts.js" type="module"></script>
+    <link rel="icon" href="data:,">
+  </head>
+  <body>
+    <header></header>
+    <main>
+      <div>
+        <p class="api-eyebrow">PriceRules</p>
+        <h1>Retrieve catalog price rules</h1>
+        <p class="endpoint"><span class="http-method http-get">GET</span> <code class="http-path">/{org}/sites/{site}/price-rules/catalog</code></p>
+        <p class="api-base-url"><span class="api-base-url-label">Base URL</span> <code>https://api.adobecommerce.live</code></p>
+        <p class="api-base-url"><span class="api-base-url-label">Staging</span> <code>https://api-stage.adobecommerce.live</code></p>
+        <p>Returns the catalog price rules document. Without <code>?active=true</code>, requires auth and returns the full document; with <code>?active=true</code>, returns only currently-active rules and is unauthenticated. The active view includes each promotion's coupon scope fields (coupon type ids and group names), so a storefront can tell which coupons a sale allows. With <code>?active=true</code>, the <code>simulateDate</code> query parameter (non-production only) returns the rules active at that time instead, and the document then includes <code>simulatedAt</code>.</p>
+        <p class="permissions">Required permissions: <code>price_rules:read</code></p>
+        <h2>Path parameters</h2>
+        <div class="table">
+          <table>
+            <tr><td>Name</td><td>Type</td><td>Required</td><td>Description</td></tr>
+            <tr><td><code>org</code></td><td><code>string</code></td><td>yes</td><td>Organization identifier.</td></tr>
+            <tr><td><code>site</code></td><td><code>string</code></td><td>yes</td><td>Site identifier.</td></tr>
+          </table>
+        </div>
+        <h2>Query parameters</h2>
+        <div class="table">
+          <table>
+            <tr><td>Name</td><td>Type</td><td>Required</td><td>Description</td></tr>
+            <tr><td><code>active</code></td><td><code>"true"</code></td><td>no</td><td>When <code>true</code>, returns only enabled, in-window rules and does NOT require auth.</td></tr>
+            <tr><td><code>simulateDate</code></td><td><code>string</code></td><td>no</td><td>Non-production only, for testing promotions before they start. An ISO 8601 date or date-time (e.g. <code>2030-01-15T00:00:00-05:00</code>; URL-encode a <code>+</code> offset; values without an offset are UTC) at which catalog promotions, gift-with-purchase conditions and coupon expiry are evaluated instead of the current time. Applies only on non-production environments for sites whose config sets <code>timeTravel.enabled: true</code>; otherwise, or when the value is not a valid date, it is ignored and the current time is used. When applied, the response reports the time in <code>simulatedAt</code>.</td></tr>
+          </table>
+        </div>
+        <h2>Request headers</h2>
+        <div class="table">
+          <table>
+            <tr><td>Name</td><td>Type</td><td>Required</td><td>Description</td></tr>
+            <tr><td><code>Authorization</code></td><td><code>string</code></td><td>no</td><td>Bearer token. Required unless <code>?active=true</code>.</td></tr>
+          </table>
+        </div>
+        <h2>Response</h2>
+        <h3><span class="status-badge status-2xx">200</span> The catalog price rules document (empty <code>{ promotions: [] }</code> if none stored).</h3>
+        <div class="table">
+          <table>
+            <tr><td>Header</td><td>Description</td></tr>
+            <tr><td><code>Content-Type</code></td><td>application/json</td></tr>
+          </table>
+        </div>
+        <div class="table">
+          <table>
+            <tr><td>Field</td><td>Type</td><td>Required</td><td>Description</td></tr>
+            <tr><td><code>promotions</code></td><td><code>object[]</code></td><td>yes</td><td></td></tr>
+          </table>
+        </div>
+      </div>
+      <div class="code-rail">
+        <div class="code-sample">
+          <div class="code-sample-head"><span class="code-sample-title">Response · <span class="code-status status-2xx">200</span></span></div>
+          <pre><code class="language-json">{
+  "promotions": [
+    {
+      "id": "summer-sale",
+      "name": "Summer Sale",
+      "rules": [
+        {
+          "path": "/products/widget",
+          "price": "9.99"
+        }
+      ]
+    }
+  ]
+}</code></pre>
+        </div>
+      </div>
+    </main>
+    <footer></footer>
+  </body>
+</html>

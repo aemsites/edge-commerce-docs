@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Add an admin — Helix Commerce API</title>
+    <meta name="description" content="Adds an admin keyed by the {emailOrAction} path segment (normalized). No request body. If the site has no auth.enabled value set yet, this also enables auth for the site so the new admin can log in; an existing explicit true/false is left unchanged.">
+    <meta name="template" content="docs"/>
+    <meta name="labs" content="Commerce"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <link rel="stylesheet" href="/styles/styles.css"/>
+    <script type="importmap">
+      {
+        "imports": {
+          "prismjs": "/deps/prismjs/prism.js",
+          "da-lit": "https://da.live/deps/lit/dist/index.js",
+          "da-y-wrapper": "https://da.live/deps/da-y-wrapper/dist/index.js"
+        }
+      }
+    </script>
+    <script src="/scripts/nx.js" type="module"></script>
+    <script src="/scripts/scripts.js" type="module"></script>
+    <link rel="icon" href="data:,">
+  </head>
+  <body>
+    <header></header>
+    <main>
+      <div>
+        <p class="api-eyebrow">Auth</p>
+        <h1>Add an admin</h1>
+        <p class="endpoint"><span class="http-method http-put">PUT</span> <code class="http-path">/{org}/sites/{site}/auth/admins/{emailOrAction}</code></p>
+        <p class="api-base-url"><span class="api-base-url-label">Base URL</span> <code>https://api.adobecommerce.live</code></p>
+        <p class="api-base-url"><span class="api-base-url-label">Staging</span> <code>https://api-stage.adobecommerce.live</code></p>
+        <p>Adds an admin keyed by the <code>{emailOrAction}</code> path segment (normalized). No request body. If the site has no <code>auth.enabled</code> value set yet, this also enables auth for the site so the new admin can log in; an existing explicit <code>true</code>/<code>false</code> is left unchanged.</p>
+        <p class="permissions">Required permissions: <code>admins:write</code></p>
+        <h2>Path parameters</h2>
+        <div class="table">
+          <table>
+            <tr><td>Name</td><td>Type</td><td>Required</td><td>Description</td></tr>
+            <tr><td><code>org</code></td><td><code>string</code></td><td>yes</td><td>Organization identifier.</td></tr>
+            <tr><td><code>site</code></td><td><code>string</code></td><td>yes</td><td>Site identifier.</td></tr>
+            <tr><td><code>emailOrAction</code></td><td><code>string</code></td><td>yes</td><td>The admin email address.</td></tr>
+          </table>
+        </div>
+        <h2>Request headers</h2>
+        <div class="table">
+          <table>
+            <tr><td>Name</td><td>Type</td><td>Required</td><td>Description</td></tr>
+            <tr><td><code>Authorization</code></td><td><code>string</code></td><td>yes</td><td>Bearer token. <code>Bearer &lt;jwt&gt;</code>.</td></tr>
+          </table>
+        </div>
+        <h2>Response</h2>
+        <h3><span class="status-badge status-2xx">201</span> Admin created.</h3>
+        <div class="table">
+          <table>
+            <tr><td>Field</td><td>Type</td><td>Required</td><td>Description</td></tr>
+            <tr><td><code>email</code></td><td><code>string</code></td><td>yes</td><td></td></tr>
+            <tr><td><code>dateAdded</code></td><td><code>string</code></td><td>no</td><td>ISO timestamp the admin was added.</td></tr>
+            <tr><td><code>addedBy</code></td><td><code>string</code></td><td>no</td><td>IP or identifier of the actor that added the admin.</td></tr>
+          </table>
+        </div>
+        <h3><span class="status-badge status-4xx">400</span> Missing email path segment.</h3>
+        <div class="table">
+          <table>
+            <tr><td>Field</td><td>Type</td><td>Required</td><td>Description</td></tr>
+            <tr><td><code>code</code></td><td><code>string</code></td><td>yes</td><td>Machine-readable error code.</td></tr>
+            <tr><td><code>message</code></td><td><code>string</code></td><td>yes</td><td>Human-readable error message.</td></tr>
+            <tr><td><code>errors</code></td><td><code>object[]</code></td><td>no</td><td>Per-field validation failures.</td></tr>
+          </table>
+        </div>
+        <h3><span class="status-badge status-4xx">409</span> An admin with that email already exists.</h3>
+        <div class="table">
+          <table>
+            <tr><td>Field</td><td>Type</td><td>Required</td><td>Description</td></tr>
+            <tr><td><code>code</code></td><td><code>string</code></td><td>yes</td><td>Machine-readable error code (also sent as the <code>x-error-code</code> header).</td></tr>
+            <tr><td><code>message</code></td><td><code>string</code></td><td>yes</td><td>Human-readable error message (also sent as the <code>x-error</code> header).</td></tr>
+            <tr><td><code>resource</code></td><td><code>string</code></td><td>no</td><td>The resource type involved, when applicable.</td></tr>
+            <tr><td><code>retryable</code></td><td><code>boolean</code></td><td>no</td><td>Whether the caller may retry the request.</td></tr>
+            <tr><td><code>details</code></td><td><code>object</code></td><td>no</td><td>Optional structured detail.</td></tr>
+          </table>
+        </div>
+      </div>
+      <div class="code-rail">
+        <div class="code-sample">
+          <div class="code-sample-head"><span class="code-sample-title">Response · <span class="code-status status-2xx">201</span></span></div>
+          <pre><code class="language-json">{
+  "email": "admin@example.com",
+  "dateAdded": "2026-01-01T00:00:00.000Z",
+  "addedBy": "203.0.113.5"
+}</code></pre>
+        </div>
+        <div class="code-sample">
+          <div class="code-sample-head"><span class="code-sample-title">Response · <span class="code-status status-4xx">400</span></span></div>
+          <pre><code class="language-json">{
+  "code": "ADOBE_COMMERCE_VALIDATION_FAILED",
+  "message": "Invalid request",
+  "errors": [
+    {
+      "path": "$.email",
+      "message": "missing"
+    }
+  ]
+}</code></pre>
+        </div>
+        <div class="code-sample">
+          <div class="code-sample-head"><span class="code-sample-title">Response · <span class="code-status status-4xx">409</span></span></div>
+          <pre><code class="language-json">{
+  "code": "ADOBE_COMMERCE_ALREADY_EXISTS",
+  "message": "admin already exists",
+  "resource": "admin"
+}</code></pre>
+        </div>
+      </div>
+    </main>
+    <footer></footer>
+  </body>
+</html>
