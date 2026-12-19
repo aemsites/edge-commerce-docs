@@ -13,9 +13,9 @@ managed: true
 sourceFormat: markdown
 sources:
   helix-commerce-api:
-    version: "v2.91.2"
-    lastReviewedCommit: "318682a"
-    lastContentCommit: "318682a"
+    version: "v2.91.4"
+    lastReviewedCommit: "4ebe8e1"
+    lastContentCommit: "4ebe8e1"
 ---
 
 # Order lifecycle
@@ -455,7 +455,7 @@ See [Service tokens](/authentication/service-tokens) for scoped automation crede
 
 ## Order journal
 
-Order state transitions are written to an internal order journal for admin and operations tooling; it is not a public storefront API.
+Order state transitions are written to the order journal for admin and operations tooling, not customer-facing storefront access.
 
 ## Order confirmation email
 
