@@ -65,7 +65,7 @@ Use estimates while the cart changes, preview the selected cart before submissio
 | `pending` | The order exists and can accept a new payment initiation |
 | `payment_processing` | A payment is in progress: the API is waiting for a redirect provider's return or cancel callback, or processing a synchronous wallet charge |
 | `payment_requires_confirmation` | The buyer approved a PayPal order-review payment; the storefront must confirm or cancel it |
-| `payment_pending` | Payment was accepted but has not settled yet; the order awaits a settlement update |
+| `payment_pending` | Payment was accepted but has not settled yet; the order awaits a settlement update. A pending PayPal Express initiation result instead leaves the order in `pending` |
 | `payment_completed` | Payment processing completed successfully |
 | `payment_cancelled` | The buyer cancelled, the provider declined, fraud evaluation failed, or another failure ended the payment flow |
 
@@ -421,7 +421,7 @@ Configure an HTTPS `reviewUrl` when order review is enabled for either flow. For
 
 Wallet and direct-charge flows can finish during initiation without a browser redirect. They do not always skip `payment_processing`: Chase Wallet records that state while charging, whereas PayPal Express can complete inline without it.
 
-Some PayPal payments can be accepted before settlement. These payments move the order to `payment_pending`; the order is completed after a settlement update.
+Some PayPal payments can be accepted before settlement. A pending PayPal Express initiation result leaves the order in `pending`, rather than moving it to `payment_pending`. A pending payment result is not proof that payment completed.
 
 After payment completes, coupon usage is recorded only for contributing coupons: those with a positive applied discount or free shipping that covers the selected method. Rejected coupons, zero-contribution coupons, and free-shipping coupons that do not cover that method consume no usage. Usage-update failures do not change the payment result.
 
