@@ -87,7 +87,7 @@ The groups below help you find individual permissions for a task. They do not gr
 | Checkout secrets | `secrets:write` | Writing encrypted provider credentials |
 | Service tokens | `service_token:read`, `service_token:write`, `service_token:create` | Managing service and legacy site tokens |
 | Admins | `admins:read`, `admins:write` | Site-admin record management. Not available to service tokens |
-| Email | `emails:send` and optional scoped variants | Sending transactional emails |
+| Email | `emails:send` plus destination scopes for JWT service tokens | Sending transactional emails; scopes must cover every recipient |
 | Journal | `journal:orders:read`, `journal:general:read` | Reading [journal entries](/orders/journal) |
 | Promotions | `coupons:read`, `coupons:write`, `price_rules:read`, `price_rules:write` | Managing coupons and price rules |
 
@@ -100,7 +100,7 @@ emails:send:alerts@example.com
 emails:send:*@example.com
 ```
 
-When scoped email permissions are present, the token must also include the base `emails:send` permission. Admin sessions bypass email destination scoping.
+JWT service tokens must include both the base `emails:send` permission and destination scopes covering every recipient, including CC and BCC addresses. Admin sessions bypass email destination scoping.
 
 ## Next steps
 
