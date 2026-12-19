@@ -295,7 +295,7 @@ Use estimates for provisional cart decisions: products, quantities, address, shi
 | `tax` | An address changes and you need a tax rate | Tax estimate for the supplied address |
 | `shipping` | The shopper needs shipping choices | Available rates, adjusted for eligible free-shipping discounts |
 | `price` | Products, quantities, or coupon selection change | Promotions, coupons, automatic-rule discounts, line allocations, and free-item grants |
-| `order` | You need totals for one or more shipping methods | Per-method subtotal, tax, shipping, discounts, and total |
+| `order` | You need totals for one or more shipping methods | Per-method shipping rate, tax amount, and total; top-level subtotal and discounts for the default or requested method |
 
 These calls support cart pages, shipping selection, and wallet address callbacks. They neither persist an order nor issue the token that locks the selected-order estimate.
 
