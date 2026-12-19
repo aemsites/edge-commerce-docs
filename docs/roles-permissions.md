@@ -13,9 +13,9 @@ managed: true
 sourceFormat: markdown
 sources:
   helix-commerce-api:
-    version: "v2.52.2"
-    lastReviewedCommit: "f8030ce"
-    lastContentCommit: "70951d6"
+    version: "v2.91.4"
+    lastReviewedCommit: "4ebe8e1"
+    lastContentCommit: "4ebe8e1"
 ---
 
 # Roles and permissions
@@ -86,7 +86,7 @@ The groups below help you find individual permissions for a task. They do not gr
 | Config | `config:read`, `config:write` | [Site configuration](/configuration/site) management |
 | Checkout secrets | `secrets:write` | Writing encrypted provider credentials |
 | Service tokens | `service_token:read`, `service_token:write`, `service_token:create` | Managing service and legacy site tokens |
-| Admins | `admins:read`, `admins:write` | Internal site-admin record management. Not available to service tokens |
+| Admins | `admins:read`, `admins:write` | Site-admin record management. Not available to service tokens |
 | Email | `emails:send` and optional scoped variants | Sending transactional emails |
 | Journal | `journal:orders:read`, `journal:general:read` | Reading [journal entries](/orders/journal) |
 | Promotions | `coupons:read`, `coupons:write`, `price_rules:read`, `price_rules:write` | Managing coupons and price rules |
