@@ -64,7 +64,7 @@ The main product schema supports rich product data with HTML content, variants, 
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `sku` | string | Yes | Unique stock-keeping unit identifier. |
-| `path` | string | Yes | URL path for this product (e.g. "/products/my-product"). max length 900; pattern constrained |
+| `path` | string | Yes | URL path for this product (e.g. "/products/my-product"). Folder segments may contain letters, digits, `_` and `.`, joined by single `-`; the last segment only lowercase letters and digits joined by single `-`. max length 950; pattern constrained |
 | `urlKey` | string | No | URL key used to construct the canonical path. excludes matching pattern |
 | `description` | string | No | Full product description. |
 | `name` | string | Yes | Display name for the product. |

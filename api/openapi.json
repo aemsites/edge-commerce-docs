@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Helix Commerce API",
-    "version": "2.90.0",
+    "version": "2.91.2",
     "description": "Catalog, configuration, orders, and auth API for the Helix Product Bus."
   },
   "servers": [
@@ -34,7 +34,7 @@
     },
     {
       "name": "Payments",
-      "description": "Cancel a PayPal order the buyer approved but abandoned on the order-review page. Transitions the order to payment_cancelled. No PayPal call is made — nothing was captured, and any approved order expires on PayPal. Guest checkout is supported (no auth required)."
+      "description": "Completes the Apple Pay merchant-validation handshake required before the Apple Pay sheet appears. Requests a merchant session from the Apple-supplied validationUrl and returns the merchant session blob. Gated by an Origin allowlist, a per-IP rate limit, and an allowlist on the validationUrl host."
     },
     {
       "name": "Customers",
@@ -45,16 +45,36 @@
       "description": "Computes a cart estimate. `estimateType` selects the calculation: `tax` (tax rate for an address), `shipping` (available shipping rates), `price` (promotions + coupon + auto-rule discounts), or `order` (per-method totals with tax calculated on discount-reduced merchandise). No authentication required."
     },
     {
+      "name": "Emails",
+      "description": "Sends a transactional email via the configured provider. Admin/service use only."
+    },
+    {
       "name": "Places",
       "description": "Origin-gated proxy to Google Places (New) and the Address Validation API. `action` selects the operation: `autocomplete`, `details`, or `validate`. Access is allowed only for requests whose Origin matches the site config."
     },
     {
+      "name": "Journal",
+      "description": "Reads journal entries for the org/site over a time range."
+    },
+    {
       "name": "Auth",
-      "description": "Validates the presented credential — the `auth_token` cookie or an `Authorization: Bearer <token>` header — and returns the caller's own resolved identity: email, org/site, roles, and effective permissions. Lets an external service verify a Product Bus token without holding the signing secret. Responds 401 for a missing, malformed, expired, or revoked token, and 403 for a valid token scoped to a different org/site. Only derived identity fields are returned — never the raw token or arbitrary JWT claims. Revocation (logout) is recorded per site, so a token is reported as revoked on the site it was logged out from."
+      "description": "Revokes a service token by value. The token in the body is the subject being revoked (not the caller credential). Admin-only; must belong to the same org/site. Reached via `{emailOrAction}` = `revoke`."
+    },
+    {
+      "name": "Identity",
+      "description": "OAuth 2.0 redirect callback for community/group verification. Exchanges the authorization code server-side and redirects to the decoded `returnUrl` with a coupon (success) or an error code (failure). Only the `idme` provider is currently supported."
+    },
+    {
+      "name": "Secrets",
+      "description": "Write a provider secret (payments, fraud, tax, identity, reCAPTCHA) into the per-site encrypted store. The trailing filename selects the validation schema; the body is validated then encrypted at rest. Admin-only — service tokens are forbidden."
     },
     {
       "name": "Coupons",
       "description": "Retrieve, update, or delete a single coupon type."
+    },
+    {
+      "name": "PriceRules",
+      "description": "Per-site cart-level price rules (conditions + actions such as percentOff, fixedOff, or freeShipping). Stored as a single JSON array."
     }
   ],
   "paths": {
@@ -485,7 +505,7 @@
             }
           },
           "400": {
-            "description": "Request validation failed. See `errors` for the specific problems.",
+            "description": "Request validation failed. See `errors` for the specific problems. This includes an item whose storage key would exceed 1024 bytes: `path exceeds N characters` at `$.items[i].path`, where N (at most 950) depends on the length of the org and site names.",
             "content": {
               "application/json": {
                 "schema": {
@@ -852,7 +872,7 @@
           "schema": {
             "type": "string"
           },
-          "description": "Product path (e.g. `/us/en/products/blender-pro-500.json`), or the literal `*` for bulk writes."
+          "description": "Product path (e.g. `/us/en/products/blender-pro-500.json`), or the literal `*` for bulk writes. Folder names may contain letters, digits, `_` and `.`, joined by single `-`; the last segment only lowercase letters and digits, joined by single `-`. At most 950 characters, not counting `.json`."
         }
       ],
       "get": {
@@ -1103,7 +1123,7 @@
             }
           },
           "400": {
-            "description": "Invalid request: not an array, too many products, missing path, or invalid product.",
+            "description": "Invalid request: not an array, too many products, missing path, or invalid product. This includes a product whose storage key would exceed 1024 bytes: `path exceeds N characters` at `$.path`, where N (at most 950) depends on the length of the org and site names.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1492,7 +1512,7 @@
             }
           },
           "400": {
-            "description": "Validation failure or body/URL path mismatch.",
+            "description": "Validation failure or body/URL path mismatch. This includes a path whose storage key would exceed 1024 bytes: `path exceeds N characters` at `$.path`, where N (at most 950) depends on the length of the org and site names.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2013,13 +2033,13 @@
           "schema": {
             "type": "string"
           },
-          "description": "Index path, must end with `/index.json` (e.g. `/us/index.json`)."
+          "description": "Index path, must end with `/index.json` (e.g. `/us/index.json`). On create, folder names may contain letters, digits, `_` and `.`, joined by single `-`, and the directory is at most 950 characters. Delete accepts the path of any existing index, including one created before these rules."
         }
       ],
       "post": {
         "operationId": "createIndex",
         "summary": "Create a query index",
-        "description": "Creates a query index for the given path. The index path is the directory portion of the URL (the trailing `/index.json` is stripped). The body is optional: omit it for a path-based index, or pass `{ \"tag\": \"...\" }` to create a tagged index.",
+        "description": "Creates a query index for the given path. The index path is the directory portion of the URL (the trailing `/index.json` is stripped). Its folder names may contain letters, digits, `_` and `.`, joined by single `-`, and it is at most 950 characters (less when the org and site names are long, so the index's storage keys fit in 1024 bytes). The body is optional: omit it for a path-based index, or pass `{ \"tag\": \"...\" }` to create a tagged index.",
         "parameters": [
           {
             "name": "Authorization",
@@ -2036,7 +2056,7 @@
             "description": "Index created (no content)."
           },
           "400": {
-            "description": "Path is missing, does not end with `/index.json`, or is otherwise invalid; or the `tag` is invalid, set on the root index, or tagged indices are not enabled for the site.",
+            "description": "Path is missing, does not end with `/index.json`, is otherwise invalid or too long (including a directory whose storage keys would exceed the 1024-byte limit for this org and site: `path exceeds N characters`); or the `tag` is invalid, set on the root index, or tagged indices are not enabled for the site.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2140,7 +2160,7 @@
       "delete": {
         "operationId": "deleteIndex",
         "summary": "Delete a query index",
-        "description": "Deletes the query index and its merchant feed for the given path, and removes it from the registry. Products in a deleted tagged index are not moved elsewhere automatically: they rejoin a path-based (or other tagged) index on their next changed or `forceUpdate` write, or when a covering path-based index is recreated.",
+        "description": "Deletes the query index and its merchant feed for the given path, and removes it from the registry. The path rules for creating an index don't apply: any existing index can be deleted. Products in a deleted tagged index are not moved elsewhere automatically: they rejoin a path-based (or other tagged) index on their next changed or `forceUpdate` write, or when a covering path-based index is recreated.",
         "parameters": [
           {
             "name": "Authorization",
@@ -2515,7 +2535,7 @@
             }
           },
           "400": {
-            "description": "The order was rejected, for example: it is invalid (`ADOBE_COMMERCE_VALIDATION_FAILED`, with per-field `errors`: schema validation failed, or the `estimateToken` is invalid or expired); it references a product path or SKU that does not exist (`ADOBE_COMMERCE_REFERENCED_NOT_FOUND`); or it is no longer consistent with server data (`ADOBE_COMMERCE_CONSISTENCY_MISMATCH`, with `details`). On `details.field` `estimateToken` or `bundleItems` (a bundle's components, their prices, or their tax classification changed since preview), re-run `POST /orders/preview` and retry with the new `estimateToken`.",
+            "description": "The order was rejected, for example: it is invalid (`ADOBE_COMMERCE_VALIDATION_FAILED`, with per-field `errors`: schema validation failed, or the `estimateToken` is invalid or expired); it references a product path or SKU that does not exist (`ADOBE_COMMERCE_REFERENCED_NOT_FOUND`); or it is no longer consistent with server data (`ADOBE_COMMERCE_CONSISTENCY_MISMATCH`, with `details`). For `details.field` of `estimateToken`, estimate-relevant order data changed since preview or the token was issued for a different Organization or Site. For `bundleItems`, a bundle's components, their prices, or their tax classification changed since preview. In either case, re-run `POST /orders/preview` for the current Organization and Site and retry with the new `estimateToken`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2560,7 +2580,7 @@
                       }
                     },
                     "details": {
-                      "description": "Optional structured detail; fields vary by error. For example, `ADOBE_COMMERCE_REFERENCED_NOT_FOUND` carries `path` or `sku`; `ADOBE_COMMERCE_CONSISTENCY_MISMATCH` carries `field`, e.g. `estimateToken` (the order changed since the token was issued) or `bundleItems` (a bundle's components, component prices, or tax classification changed since preview; `sku` is the bundle line) — re-run preview for both — or `price` / `bundle_price` / `bundle_variant` (an item price does not match the catalog or its active catalog promotion; for `price`, `actualPrice` is the effective final price the client should use, after any active catalog promotion is applied; a bundle's price does not match its components; or the selected options do not resolve to exactly one bundle variant).",
+                      "description": "Optional structured detail; fields vary by error. For example, `ADOBE_COMMERCE_REFERENCED_NOT_FOUND` carries `path` or `sku`; `ADOBE_COMMERCE_CONSISTENCY_MISMATCH` carries `field`, e.g. `estimateToken` (estimate-relevant order data changed since preview or the token was issued for a different Organization or Site) or `bundleItems` (a bundle's components, component prices, or tax classification changed since preview; `sku` is the bundle line) — re-run preview for both — or `price` / `bundle_price` / `bundle_variant` (an item price does not match the catalog or its active catalog promotion; for `price`, `actualPrice` is the effective final price the client should use, after any active catalog promotion is applied; a bundle's price does not match its components; or the selected options do not resolve to exactly one bundle variant).",
                       "type": "object",
                       "additionalProperties": true
                     }
@@ -3375,6 +3395,124 @@
             }
           }
         },
+        "tags": [
+          "Orders"
+        ]
+      }
+    },
+    "/{org}/sites/{site}/orders/journal": {
+      "parameters": [
+        {
+          "name": "org",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Organization identifier."
+        },
+        {
+          "name": "site",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Site identifier."
+        }
+      ],
+      "get": {
+        "operationId": "getOrderJournal",
+        "summary": "Read order journal entries",
+        "description": "Returns journal entries within a time range (default last 12h, capped) or, when orderId is supplied, all entries for that order.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "description": "Bearer token. `Bearer <jwt>`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "orderId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Return entries for a specific order (full or friendly id)."
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Lower bound: ISO 8601 or relative (5m, 1h, 2d). Default 12h ago."
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Upper bound: ISO 8601. Default now."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching journal entries, wrapped as `{ entries }`.",
+            "headers": {
+              "Content-Type": {
+                "description": "application/json",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller lacks journal:orders:read or has an org/site mismatch.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The requested orderId could not be resolved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "not_found",
+                      "message": "order not found",
+                      "resource": "order"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-permissions": [
+          "journal:orders:read"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
         "tags": [
           "Orders"
         ]
@@ -5113,6 +5251,144 @@
         ]
       }
     },
+    "/{org}/sites/{site}/emails": {
+      "parameters": [
+        {
+          "name": "org",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Organization identifier."
+        },
+        {
+          "name": "site",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Site identifier."
+        }
+      ],
+      "post": {
+        "operationId": "sendEmail",
+        "summary": "Send an email",
+        "description": "Validates recipients and HTML, enforces a max of 50 recipients and 256 KB of HTML, and checks the caller's email scope before sending.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "description": "Bearer token. `Bearer <jwt>`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Content-Type",
+            "in": "header",
+            "required": true,
+            "description": "Must be `application/json`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The email was accepted for delivery."
+          },
+          "400": {
+            "description": "Missing/invalid fields, an invalid recipient email, or too many recipients.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "validation_failed",
+                      "message": "invalid request",
+                      "errors": [
+                        {
+                          "path": "$.toEmail",
+                          "message": "is required"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-permissions": [
+          "emails:send"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "description": "The email to send. `toEmail` is a string or array of strings; `cc`/`bcc` are optional arrays.",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "html": {
+                    "description": "HTML body (max 256 KB).",
+                    "type": "string"
+                  },
+                  "subject": {
+                    "type": "string"
+                  },
+                  "toEmail": {
+                    "description": "Recipient(s): a single email string, or an array of email strings.",
+                    "type": "string"
+                  },
+                  "cc": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "bcc": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "html",
+                  "subject",
+                  "toEmail"
+                ],
+                "additionalProperties": true
+              },
+              "examples": {
+                "example": {
+                  "value": {
+                    "subject": "Your order confirmation",
+                    "html": "<p>Thanks for your order!</p>",
+                    "toEmail": "jane@example.com"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Emails"
+        ]
+      }
+    },
     "/{org}/sites/{site}/places/{action}": {
       "parameters": [
         {
@@ -5433,6 +5709,113 @@
         },
         "tags": [
           "Places"
+        ]
+      }
+    },
+    "/{org}/sites/{site}/journal": {
+      "parameters": [
+        {
+          "name": "org",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Organization identifier."
+        },
+        {
+          "name": "site",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Site identifier."
+        },
+        {
+          "name": "since",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string"
+          },
+          "description": "ISO 8601 timestamp or relative window (`5m`, `1h`, `2d`). Default: 12h ago."
+        },
+        {
+          "name": "until",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string"
+          },
+          "description": "ISO 8601 timestamp. Default: now."
+        },
+        {
+          "name": "type",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Filter entries by type."
+        }
+      ],
+      "get": {
+        "operationId": "listJournalEntries",
+        "summary": "List journal entries",
+        "description": "Returns journal entries within the requested window. Defaults to the last 12 hours; the range span is capped (see `assertRangeLimit`).",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "description": "Bearer token. `Bearer <jwt>`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The matching journal entries.",
+            "headers": {
+              "Content-Type": {
+                "description": "application/json",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The requested range exceeds the allowed span.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "validation_failed",
+                      "message": "range too large"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-permissions": [
+          "journal:general:read"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "Journal"
         ]
       }
     },
@@ -6134,6 +6517,2295 @@
         ]
       }
     },
+    "/{org}/sites/{site}/auth/token": {
+      "parameters": [
+        {
+          "name": "org",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Organization identifier."
+        },
+        {
+          "name": "site",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Site identifier."
+        }
+      ],
+      "get": {
+        "operationId": "getSiteToken",
+        "summary": "Retrieve the site token",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "description": "Bearer token. `Bearer <jwt>`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The stored site token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": {
+                      "description": "The site key / token value.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "token"
+                  ]
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "token": "AB12CD34-..."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No token has been set for this org/site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "ADOBE_COMMERCE_NOT_FOUND",
+                      "message": "token not found",
+                      "resource": "token"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-permissions": [
+          "service_token:read"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "Auth"
+        ]
+      },
+      "put": {
+        "operationId": "updateSiteToken",
+        "summary": "Set the site token to an explicit value",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "description": "Bearer token. `Bearer <jwt>`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Content-Type",
+            "in": "header",
+            "required": true,
+            "description": "Must be `application/json`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The stored token (echoed back).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": {
+                      "description": "The site key / token value.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "token"
+                  ]
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "token": "AB12CD34-..."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "ADOBE_COMMERCE_VALIDATION_FAILED",
+                      "message": "Invalid request",
+                      "errors": [
+                        {
+                          "path": "$.token",
+                          "message": "missing or invalid"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Storage temporarily unavailable; retryable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "ADOBE_COMMERCE_SERVICE_UNAVAILABLE",
+                      "message": "service temporarily unavailable",
+                      "retryable": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-permissions": [
+          "service_token:write"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "description": "The explicit token value to store.",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "description": "Set the site token to an explicit value.",
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "description": "The token value to store.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "token"
+                ],
+                "additionalProperties": true
+              },
+              "examples": {
+                "example": {
+                  "value": {
+                    "token": "AB12CD34-..."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      },
+      "post": {
+        "operationId": "rotateSiteToken",
+        "summary": "Rotate the site token (generate a new value)",
+        "description": "Generates a new random token. The body must NOT include a `token`.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "description": "Bearer token. `Bearer <jwt>`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The newly generated token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": {
+                      "description": "The site key / token value.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "token"
+                  ]
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "token": "AB12CD34-..."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A `token` was provided (not allowed on rotate).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "ADOBE_COMMERCE_VALIDATION_FAILED",
+                      "message": "Invalid request",
+                      "errors": [
+                        {
+                          "path": "$.token",
+                          "message": "must not be provided on rotate"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Storage temporarily unavailable; retryable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "ADOBE_COMMERCE_SERVICE_UNAVAILABLE",
+                      "message": "service temporarily unavailable",
+                      "retryable": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-permissions": [
+          "service_token:write"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/{org}/sites/{site}/auth/admins": {
+      "parameters": [
+        {
+          "name": "org",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Organization identifier."
+        },
+        {
+          "name": "site",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Site identifier."
+        }
+      ],
+      "get": {
+        "operationId": "listAdmins",
+        "summary": "List site admins",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "description": "Bearer token. `Bearer <jwt>`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "All admins for the org/site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "admins": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "email": {
+                            "type": "string"
+                          },
+                          "dateAdded": {
+                            "description": "ISO timestamp the admin was added.",
+                            "type": "string"
+                          },
+                          "addedBy": {
+                            "description": "IP or identifier of the actor that added the admin.",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "email"
+                        ],
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "required": [
+                    "admins"
+                  ]
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "admins": [
+                        {
+                          "email": "admin@example.com",
+                          "dateAdded": "2026-01-01T00:00:00.000Z",
+                          "addedBy": "203.0.113.5"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-permissions": [
+          "admins:read"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/{org}/sites/{site}/auth/admins/{emailOrAction}": {
+      "parameters": [
+        {
+          "name": "org",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Organization identifier."
+        },
+        {
+          "name": "site",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Site identifier."
+        },
+        {
+          "name": "emailOrAction",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "The admin email address."
+        }
+      ],
+      "get": {
+        "operationId": "retrieveAdmin",
+        "summary": "Retrieve a single admin",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "description": "Bearer token. `Bearer <jwt>`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The admin record.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "email": {
+                      "type": "string"
+                    },
+                    "dateAdded": {
+                      "description": "ISO timestamp the admin was added.",
+                      "type": "string"
+                    },
+                    "addedBy": {
+                      "description": "IP or identifier of the actor that added the admin.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "email"
+                  ],
+                  "additionalProperties": true
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "email": "admin@example.com",
+                      "dateAdded": "2026-01-01T00:00:00.000Z",
+                      "addedBy": "203.0.113.5"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No admin with that email.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "ADOBE_COMMERCE_NOT_FOUND",
+                      "message": "admin not found",
+                      "resource": "admin"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-permissions": [
+          "admins:read"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "Auth"
+        ]
+      },
+      "put": {
+        "operationId": "createAdmin",
+        "summary": "Add an admin",
+        "description": "Adds an admin keyed by the `{emailOrAction}` path segment (normalized). No request body. If the site has no `auth.enabled` value set yet, this also enables auth for the site so the new admin can log in; an existing explicit `true`/`false` is left unchanged.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "description": "Bearer token. `Bearer <jwt>`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Admin created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "email": {
+                      "type": "string"
+                    },
+                    "dateAdded": {
+                      "description": "ISO timestamp the admin was added.",
+                      "type": "string"
+                    },
+                    "addedBy": {
+                      "description": "IP or identifier of the actor that added the admin.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "email"
+                  ],
+                  "additionalProperties": true
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "email": "admin@example.com",
+                      "dateAdded": "2026-01-01T00:00:00.000Z",
+                      "addedBy": "203.0.113.5"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing email path segment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "ADOBE_COMMERCE_VALIDATION_FAILED",
+                      "message": "Invalid request",
+                      "errors": [
+                        {
+                          "path": "$.email",
+                          "message": "missing"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An admin with that email already exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "ADOBE_COMMERCE_ALREADY_EXISTS",
+                      "message": "admin already exists",
+                      "resource": "admin"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-permissions": [
+          "admins:write"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "Auth"
+        ]
+      },
+      "delete": {
+        "operationId": "removeAdmin",
+        "summary": "Remove an admin",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "description": "Bearer token. `Bearer <jwt>`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Admin removed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "email": {
+                      "type": "string"
+                    },
+                    "removed": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "email",
+                    "removed"
+                  ]
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "email": "admin@example.com",
+                      "removed": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing email path segment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "ADOBE_COMMERCE_VALIDATION_FAILED",
+                      "message": "Invalid request",
+                      "errors": [
+                        {
+                          "path": "$.email",
+                          "message": "missing"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No admin with that email.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "ADOBE_COMMERCE_NOT_FOUND",
+                      "message": "admin not found",
+                      "resource": "admin"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-permissions": [
+          "admins:write"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/{org}/sites/{site}/auth/service_token": {
+      "parameters": [
+        {
+          "name": "org",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Organization identifier."
+        },
+        {
+          "name": "site",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Site identifier."
+        }
+      ],
+      "post": {
+        "operationId": "createServiceToken",
+        "summary": "Create a service token",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "description": "Bearer token. `Bearer <jwt>`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Content-Type",
+            "in": "header",
+            "required": true,
+            "description": "Must be `application/json`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The created service token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "token": {
+                      "description": "The signed service token JWT.",
+                      "type": "string"
+                    },
+                    "ttl": {
+                      "description": "Echoed lifetime in seconds.",
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "token",
+                    "ttl"
+                  ]
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "token": "eyJhbGci...",
+                      "ttl": 3600
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid name, permissions, ttl, contactEmails, or email scopes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "ADOBE_COMMERCE_VALIDATION_FAILED",
+                      "message": "Invalid request",
+                      "errors": [
+                        {
+                          "path": "$.permissions[]",
+                          "message": "not allowed for service tokens",
+                          "details": "admins:write"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is itself a service token (cannot create tokens).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "ADOBE_COMMERCE_SERVICE_TOKEN_FORBIDDEN",
+                      "message": "service token operation not allowed"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-permissions": [
+          "service_token:create"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "description": "Token name, scoped permissions, TTL, and optional contact emails.",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "description": "Service token creation request. Hand-validated (no runtime schema).",
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "description": "Human-readable label (1-2048 chars, restricted charset).",
+                    "type": "string"
+                  },
+                  "permissions": {
+                    "description": "Non-empty list, each from the service-token allowlist. `emails:send:<scope>` allowed.",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "ttl": {
+                    "description": "Lifetime in seconds (positive, <= max service token TTL).",
+                    "type": "integer"
+                  },
+                  "contactEmails": {
+                    "description": "Optional owner contact emails (<= 25 unique). Defaults to caller email.",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "name",
+                  "permissions",
+                  "ttl"
+                ],
+                "additionalProperties": true
+              },
+              "examples": {
+                "example": {
+                  "value": {
+                    "name": "My Catalog Token",
+                    "permissions": [
+                      "catalog:read",
+                      "catalog:write"
+                    ],
+                    "ttl": 3600,
+                    "contactEmails": [
+                      "ops@example.com"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/{org}/sites/{site}/auth/service_token/revoke": {
+      "parameters": [
+        {
+          "name": "org",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Organization identifier."
+        },
+        {
+          "name": "site",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Site identifier."
+        }
+      ],
+      "post": {
+        "operationId": "revokeServiceToken",
+        "summary": "Revoke a service token",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "description": "Bearer token. `Bearer <jwt>`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Content-Type",
+            "in": "header",
+            "required": true,
+            "description": "Must be `application/json`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Token revoked. No content."
+          },
+          "400": {
+            "description": "Missing/invalid token, or not a service token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "ADOBE_COMMERCE_VALIDATION_FAILED",
+                      "message": "Invalid request",
+                      "errors": [
+                        {
+                          "path": "$.token",
+                          "message": "invalid or expired"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is a service token, or the token belongs to another tenant.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "ADOBE_COMMERCE_SERVICE_TOKEN_FORBIDDEN",
+                      "message": "service token operation not allowed"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-permissions": [
+          "service_token:write"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "description": "The service token JWT to revoke.",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "description": "Service token revocation request. The token in the body is the subject being revoked.",
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "description": "The service token JWT to revoke.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "token"
+                ],
+                "additionalProperties": true
+              },
+              "examples": {
+                "example": {
+                  "value": {
+                    "token": "eyJhbGci..."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/{org}/sites/{site}/identity/{provider}/callback": {
+      "parameters": [
+        {
+          "name": "org",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Organization identifier."
+        },
+        {
+          "name": "site",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Site identifier."
+        },
+        {
+          "name": "provider",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "idme"
+            ]
+          },
+          "description": "Identity provider. Only `idme` is supported."
+        },
+        {
+          "name": "code",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "OAuth 2.0 authorization code from the provider."
+        },
+        {
+          "name": "state",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Base64-encoded JSON `{ returnUrl }`; `returnUrl` must be HTTPS."
+        }
+      ],
+      "get": {
+        "operationId": "identityCallback",
+        "summary": "Handle the identity provider OAuth redirect",
+        "responses": {
+          "302": {
+            "description": "Redirect back to `returnUrl`. On success appends `?idme_coupon=<code>`; on token-exchange/verification failure appends `?idme_error=<reason>`.",
+            "headers": {
+              "Location": {
+                "description": "The decoded `returnUrl` with coupon or error query param appended.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown provider, missing code/state, or invalid state / non-HTTPS returnUrl.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "ADOBE_COMMERCE_VALIDATION_FAILED",
+                      "message": "Invalid request",
+                      "errors": [
+                        {
+                          "path": "$.code",
+                          "message": "missing"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed (callbacks are GET only).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "ADOBE_COMMERCE_METHOD_NOT_ALLOWED",
+                      "message": "method 'POST' not allowed"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Provider secret (identity-idme) not configured.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "ADOBE_COMMERCE_MISCONFIGURED",
+                      "message": "server misconfigured"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Identity"
+        ]
+      }
+    },
+    "/{org}/sites/{site}/secrets/{path}": {
+      "parameters": [
+        {
+          "name": "org",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Organization identifier."
+        },
+        {
+          "name": "site",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Site identifier."
+        },
+        {
+          "name": "path",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Secret path (wildcard). Must match the secrets-path pattern, end with `.json`, and contain no `..`. The filename selects the schema, e.g. `/recaptcha.json`, `/payments-chase.json`, `/identity-idme.json`, or a locale-scoped variant like `/us/en-US/payments-chase.json`. Known filenames: payments-apple-pay, payments-chase, payments-paypal, payments-affirm, fraud-forter, recaptcha, taxes-avalara, identity-idme."
+        }
+      ],
+      "put": {
+        "operationId": "writeSecret",
+        "summary": "Write a secret",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "description": "Bearer token. `Bearer <jwt>`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Content-Type",
+            "in": "header",
+            "required": true,
+            "description": "Must be `application/json`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Secret stored (encrypted). No content."
+          },
+          "400": {
+            "description": "Invalid secrets path, or the body failed schema validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "ADOBE_COMMERCE_VALIDATION_FAILED",
+                      "message": "Invalid secret",
+                      "errors": [
+                        {
+                          "path": "$.apiKey",
+                          "message": "invalid type"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Caller is a service token (secret writes are forbidden for service tokens).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "ADOBE_COMMERCE_SERVICE_TOKEN_FORBIDDEN",
+                      "message": "service token operation not allowed"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The filename in `{path}` is not a known secret store.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "ADOBE_COMMERCE_NOT_FOUND",
+                      "message": "secret store not found",
+                      "resource": "secret"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Storage error while writing the secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "ADOBE_COMMERCE_INTERNAL_ERROR",
+                      "message": "internal server error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-permissions": [
+          "secrets:write"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "description": "The secret config, shaped per the filename in `{path}` and validated against that file's schema. Shown here for `/recaptcha.json`; other filenames use their own schema.",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "projectId": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{4,28}[a-z0-9]$",
+                    "minLength": 6,
+                    "maxLength": 30
+                  },
+                  "siteKey": {
+                    "type": "string",
+                    "minLength": 30,
+                    "maxLength": 80
+                  },
+                  "apiKey": {
+                    "type": "string",
+                    "minLength": 30,
+                    "maxLength": 80
+                  }
+                },
+                "required": [
+                  "projectId",
+                  "siteKey",
+                  "apiKey"
+                ]
+              },
+              "examples": {
+                "example": {
+                  "value": {
+                    "projectId": "my-recaptcha-proj",
+                    "siteKey": "6LcExampleSiteKeyValueThatIs40CharsLong0",
+                    "apiKey": "AIzaExampleApiKeyValueThatIsLongEnough00"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Secrets"
+        ]
+      }
+    },
+    "/{org}/sites/{site}/payments/{provider}/{action}": {
+      "parameters": [
+        {
+          "name": "org",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Organization identifier."
+        },
+        {
+          "name": "site",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Site identifier."
+        },
+        {
+          "name": "provider",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Payment provider name (e.g. `chase`)."
+        },
+        {
+          "name": "action",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "return",
+              "cancel"
+            ]
+          },
+          "description": "Callback action: `return` (payment completed) or `cancel`."
+        },
+        {
+          "name": "sessionId",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "HMAC-signed session token carrying the orderId and attemptId, issued at payment initiation."
+        }
+      ],
+      "get": {
+        "operationId": "paymentCallback",
+        "summary": "Handle a payment provider return or cancel callback",
+        "description": "Validates the action and provider, verifies the signed sessionId against the route org/site/provider, loads the order, resolves provider config, and delegates to the provider callback handler. Every response, including errors, carries `Cache-Control: no-store` so a CDN in front of the route never caches it.",
+        "responses": {
+          "400": {
+            "description": "Unknown action, unknown provider, sessionId missing/invalid, or sessionId org/site/provider mismatch.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "validation_failed",
+                      "message": "invalid request",
+                      "errors": [
+                        {
+                          "path": "$.sessionId",
+                          "message": "invalid"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No order found for the sessionId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "not_found",
+                      "message": "order not found",
+                      "resource": "order"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed — only GET is accepted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "method_not_allowed",
+                      "message": "POST not allowed"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Payment encryption is not configured, or the provider config was not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "misconfigured",
+                      "message": "misconfigured"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/{org}/sites/{site}/payments/{provider}/session": {
+      "parameters": [
+        {
+          "name": "org",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Organization identifier."
+        },
+        {
+          "name": "site",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Site identifier."
+        },
+        {
+          "name": "provider",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "paypal"
+            ]
+          },
+          "description": "Payment provider — `paypal`."
+        }
+      ],
+      "post": {
+        "operationId": "createPaypalSession",
+        "summary": "Create a PayPal order",
+        "description": "Validates items and currency, loads PayPal config, obtains an OAuth token, builds the PayPal order body, and POSTs it to PayPal. Returns the created PayPal order ID and a `sessionToken` capability bound to that order. The capability expires after 3 hours and must be sent as the `x-paypal-session` header on the PATCH/GET session calls and as `paypalSessionToken` when initiating a `paypal-express` payment. Rate-limited per client IP.",
+        "parameters": [
+          {
+            "name": "Content-Type",
+            "in": "header",
+            "required": true,
+            "description": "Must be `application/json`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The created PayPal order ID and its capability: `{ paypalOrderId, sessionToken }`.",
+            "headers": {
+              "Content-Type": {
+                "description": "application/json",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "`no-store` — the response carries the capability.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed: missing/empty items, item missing sku/quantity/price.final, or missing currency.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "validation_failed",
+                      "message": "invalid request",
+                      "errors": [
+                        {
+                          "path": "$.items",
+                          "message": "is required and must be non-empty"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "method_not_allowed",
+                      "message": "PUT not allowed"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "PayPal is not configured for this org/site/country/locale.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "provider_not_configured",
+                      "message": "paypal not configured",
+                      "retryable": false,
+                      "details": {
+                        "provider": "paypal"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many session creates from this client IP. Retry after 60 seconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "rate_limited",
+                      "message": "rate limit exceeded, retry in 60 seconds",
+                      "retryable": true,
+                      "details": {
+                        "retryAfterSeconds": 60
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Payment encryption is not configured (server misconfigured).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "PayPal OAuth token error or order-create failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "paypal_order_create_failed",
+                      "message": "paypal error",
+                      "retryable": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/{org}/sites/{site}/payments/{provider}/session/{paypalOrderId}": {
+      "parameters": [
+        {
+          "name": "org",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Organization identifier."
+        },
+        {
+          "name": "site",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Site identifier."
+        },
+        {
+          "name": "provider",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "paypal"
+            ]
+          },
+          "description": "Payment provider — `paypal`."
+        },
+        {
+          "name": "paypalOrderId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "The PayPal order ID returned by the create call."
+        }
+      ],
+      "patch": {
+        "operationId": "patchPaypalSession",
+        "summary": "Update PayPal order (address or option)",
+        "description": "type=`address`: re-estimates shipping for the new address and patches the PayPal order amount and shipping options. type=`option`: applies a previously-stored, server-authoritative shipping option amount. Requires the `x-paypal-session` capability returned by the create call.",
+        "parameters": [
+          {
+            "name": "Content-Type",
+            "in": "header",
+            "required": true,
+            "description": "Must be `application/json`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "x-paypal-session",
+            "in": "header",
+            "required": true,
+            "description": "Capability returned as `sessionToken` by the create call for this `paypalOrderId`. Expires after 3 hours.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "For address: `{ shippingMethods, subtotal }`. For option: `{ ok: true }`.",
+            "headers": {
+              "Content-Type": {
+                "description": "application/json",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "`no-store`.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid type, missing address.country/items, or missing/unknown selectedOptionId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "validation_failed",
+                      "message": "invalid request",
+                      "errors": [
+                        {
+                          "path": "$.type",
+                          "message": "must be address or option"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The `x-paypal-session` capability is missing, invalid, expired, or bound to another PayPal order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "forbidden",
+                      "message": "access denied"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "method_not_allowed",
+                      "message": "DELETE not allowed"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "PayPal not configured, or the PayPal session was not found (expired or address step not completed).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "paypal_session_not_found",
+                      "message": "session not found",
+                      "retryable": false,
+                      "details": {
+                        "orderId": "5O190127TN364715T"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Payment encryption is not configured (server misconfigured).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "PayPal OAuth token error or patch failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "paypal_patch_failed",
+                      "message": "paypal error",
+                      "retryable": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Payments"
+        ]
+      },
+      "get": {
+        "operationId": "getPaypalSession",
+        "summary": "Retrieve normalized PayPal payer and shipping details",
+        "description": "Loads PayPal config, obtains a token, GETs the PayPal order, and returns a normalized `{ payer, shippingAddress, selectedOptionId }` shape. Requires the `x-paypal-session` capability returned by the create call.",
+        "parameters": [
+          {
+            "name": "x-paypal-session",
+            "in": "header",
+            "required": true,
+            "description": "Capability returned as `sessionToken` by the create call for this `paypalOrderId`. Expires after 3 hours.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Normalized payer and shipping details.",
+            "headers": {
+              "Content-Type": {
+                "description": "application/json",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Cache-Control": {
+                "description": "`no-store` — the response carries payer PII.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The `x-paypal-session` capability is missing, invalid, expired, or bound to another PayPal order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "forbidden",
+                      "message": "access denied"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "method_not_allowed",
+                      "message": "POST not allowed"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "PayPal is not configured for this org/site/country/locale.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "provider_not_configured",
+                      "message": "paypal not configured",
+                      "retryable": false,
+                      "details": {
+                        "provider": "paypal"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Payment encryption is not configured (server misconfigured).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "PayPal OAuth token error or upstream GET failure.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "upstream_error",
+                      "message": "paypal returned 500",
+                      "retryable": true,
+                      "details": {
+                        "upstream": "paypal",
+                        "status": 500
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
+    "/{org}/sites/{site}/payments/apple-pay/validate-merchant": {
+      "parameters": [
+        {
+          "name": "org",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Organization identifier."
+        },
+        {
+          "name": "site",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Site identifier."
+        }
+      ],
+      "post": {
+        "operationId": "applePayValidateMerchant",
+        "summary": "Validate an Apple Pay merchant session",
+        "description": "Validates the request Origin against site config, enforces a per-IP rate limit, checks the validationUrl against the allowed Apple Pay gateway hosts, then requests a merchant session from Apple and returns it.",
+        "parameters": [
+          {
+            "name": "Content-Type",
+            "in": "header",
+            "required": true,
+            "description": "Must be `application/json`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "description": "Request origin; must be in the site allowlist.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The opaque Apple Pay merchant session blob: `{ merchantSession }`.",
+            "headers": {
+              "Content-Type": {
+                "description": "application/json",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid validationUrl.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "validation_failed",
+                      "message": "invalid request",
+                      "errors": [
+                        {
+                          "path": "$.validationUrl",
+                          "message": "missing or invalid"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin not allowed, or validationUrl origin/tier not permitted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "forbidden",
+                      "message": "forbidden",
+                      "details": {
+                        "reason": "validation_url_origin_not_allowed"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed — only POST and OPTIONS.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "method_not_allowed",
+                      "message": "GET not allowed"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Apple Pay is not configured for this org/site/country/locale.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "provider_not_configured",
+                      "message": "apple_pay not configured",
+                      "retryable": false,
+                      "details": {
+                        "provider": "apple_pay"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Per-IP rate limit exceeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "rate_limited",
+                      "message": "rate limited",
+                      "retryable": true,
+                      "details": {
+                        "retryAfterSeconds": 60
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Apple Pay is misconfigured for this site.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "apple_pay_misconfigured",
+                      "message": "misconfigured",
+                      "retryable": false
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Apple gateway error or invalid response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "apple_gateway_error",
+                      "message": "apple gateway error",
+                      "retryable": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "description": "The Apple-supplied validationUrl plus optional country and locale.",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "examples": {
+                "example": {
+                  "value": {
+                    "validationUrl": "https://apple-pay-gateway.apple.com/paymentservices/startSession",
+                    "country": "us",
+                    "locale": "en-US"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Payments"
+        ]
+      }
+    },
     "/{org}/sites/{site}/coupons": {
       "parameters": [
         {
@@ -6423,8 +9095,8 @@
       ],
       "post": {
         "operationId": "batchCreateCoupons",
-        "summary": "Batch-generate coupon codes",
-        "description": "Generates `count` (max 500) unique codes with an optional `prefix`, all referencing the given coupon type.",
+        "summary": "Batch-generate or import coupon codes",
+        "description": "Without `items`, generates `count` (max 500) unique codes with an optional `prefix`, all referencing the given coupon type, and responds 201.\n\nWith `items`, imports the listed codes (max 1000) and responds 200 with one result per item, in request order. The request-level `discountOverride`, `usageLimit`, `usesPerCustomer`, `expiresAt` and `active` are defaults; an item can override each of them, and an explicit `null` clears the default for that item. `expiresAt` must be an ISO 8601 date, or a date and time with an offset, and is stored as UTC. Codes are uppercased. An invalid item or a code repeated in the request gets a 400 result and does not block the others. An existing code is never overwritten: it gets a 409 result with the `typeId` it belongs to, so a retried request reports its already-created codes as 409s for the same type.",
         "parameters": [
           {
             "name": "Authorization",
@@ -6446,8 +9118,75 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Import mode: one result per item, in request order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "One result per item, in request order.",
+                  "type": "object",
+                  "properties": {
+                    "results": {
+                      "description": "Per-item results, in request order.",
+                      "type": "array",
+                      "items": {
+                        "description": "Outcome of one imported code.",
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "description": "The code, uppercased. Absent when the item had no string code.",
+                            "type": "string"
+                          },
+                          "status": {
+                            "description": "Per-code HTTP status: 201 created, 400 invalid item, 409 already exists, 500 write failed.",
+                            "type": "integer"
+                          },
+                          "message": {
+                            "description": "Why the code was not created.",
+                            "type": "string"
+                          },
+                          "typeId": {
+                            "description": "On 409: the coupon type the existing code belongs to.",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "status"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "results"
+                  ]
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "results": [
+                        {
+                          "code": "SAVE-A1",
+                          "status": 201
+                        },
+                        {
+                          "code": "SAVE-A2",
+                          "status": 201
+                        },
+                        {
+                          "code": "SAVE-A3",
+                          "status": 409,
+                          "message": "already exists",
+                          "typeId": "spring-5"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
           "201": {
-            "description": "The generated code count and code names.",
+            "description": "Generate mode: the generated code count and code names.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6486,7 +9225,7 @@
             }
           },
           "400": {
-            "description": "Missing typeId, or referenced coupon type not found.",
+            "description": "Missing typeId, referenced coupon type not found, a discountOverride on a product-list type, or (import mode) `items` not an array, more than 1000 items, `count`/`prefix` with `items`, or invalid defaults.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6537,7 +9276,7 @@
           }
         ],
         "requestBody": {
-          "description": "Batch parameters.",
+          "description": "Generate parameters (`count`, `prefix`) or codes to import (`items`).",
           "required": true,
           "content": {
             "application/json": {
@@ -6548,8 +9287,20 @@
                 "example": {
                   "value": {
                     "typeId": "summer-10",
-                    "count": 2,
-                    "prefix": "SUMMER"
+                    "usageLimit": 1,
+                    "expiresAt": "2027-01-01T04:59:59.000Z",
+                    "items": [
+                      {
+                        "code": "SAVE-A1"
+                      },
+                      {
+                        "code": "save-a2",
+                        "usageLimit": 5
+                      },
+                      {
+                        "code": "SAVE-A3"
+                      }
+                    ]
                   }
                 }
               }
@@ -7458,6 +10209,1109 @@
           "Coupons"
         ]
       }
+    },
+    "/{org}/sites/{site}/price-rules/catalog": {
+      "parameters": [
+        {
+          "name": "org",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Organization identifier."
+        },
+        {
+          "name": "site",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Site identifier."
+        },
+        {
+          "name": "active",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "true"
+            ]
+          },
+          "description": "When `true`, returns only enabled, in-window rules and does NOT require auth."
+        }
+      ],
+      "get": {
+        "operationId": "getCatalogPriceRules",
+        "summary": "Retrieve catalog price rules",
+        "description": "Returns the catalog price rules document. Without `?active=true`, requires auth and returns the full document; with `?active=true`, returns only currently-active rules and is unauthenticated. The active view includes each promotion's coupon scope fields (coupon type ids and group names), so a storefront can tell which coupons a sale allows. With `?active=true`, the `simulateDate` query parameter (non-production only) returns the rules active at that time instead, and the document then includes `simulatedAt`.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "description": "Bearer token. Required unless `?active=true`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "simulateDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Non-production only, for testing promotions before they start. An ISO 8601 date or date-time (e.g. `2030-01-15T00:00:00-05:00`; URL-encode a `+` offset; values without an offset are UTC) at which catalog promotions, gift-with-purchase conditions and coupon expiry are evaluated instead of the current time. Applies only on non-production environments for sites whose config sets `timeTravel.enabled: true`; otherwise, or when the value is not a valid date, it is ignored and the current time is used. When applied, the response reports the time in `simulatedAt`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The catalog price rules document (empty `{ promotions: [] }` if none stored).",
+            "headers": {
+              "Content-Type": {
+                "description": "application/json",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "promotions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "rules": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "path": {
+                                  "type": "string",
+                                  "minLength": 1
+                                },
+                                "price": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string"
+                                    },
+                                    {
+                                      "type": "number"
+                                    }
+                                  ]
+                                },
+                                "enabled": {
+                                  "type": "boolean"
+                                },
+                                "start": {
+                                  "type": "string",
+                                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                                },
+                                "end": {
+                                  "type": "string",
+                                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                                },
+                                "custom": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": "string",
+                                    "maxLength": 10240
+                                  }
+                                },
+                                "variants": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "type": "object",
+                                    "properties": {
+                                      "sku": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      },
+                                      "price": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "number"
+                                          }
+                                        ]
+                                      },
+                                      "enabled": {
+                                        "type": "boolean"
+                                      },
+                                      "start": {
+                                        "type": "string",
+                                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                                      },
+                                      "end": {
+                                        "type": "string",
+                                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                                      },
+                                      "custom": {
+                                        "type": "object",
+                                        "additionalProperties": {
+                                          "type": "string",
+                                          "maxLength": 10240
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "sku",
+                                      "price"
+                                    ]
+                                  }
+                                }
+                              },
+                              "required": [
+                                "path",
+                                "price"
+                              ]
+                            }
+                          },
+                          "country": {
+                            "type": "string",
+                            "pattern": "^[a-z]{2}$"
+                          },
+                          "locale": {
+                            "type": "string",
+                            "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-[A-Z]{2}|-[0-9]{3})?$"
+                          },
+                          "conditions": {
+                            "description": "Conditions that make a catalog promotion conditional (gift with purchase). Only paid lines count. Any paid line matching a disqualifier blocks the promotion; otherwise it qualifies when at least one paid line is in scope and the in-scope subtotal reaches `minimumSubtotal`.",
+                            "type": "object",
+                            "properties": {
+                              "minimumSubtotal": {
+                                "description": "Minimum subtotal of the in-scope paid lines (after catalog promotions, before coupons). Defaults to 0.",
+                                "type": "number",
+                                "minimum": 0
+                              },
+                              "includedProducts": {
+                                "description": "When non-empty, only these products count toward the threshold. Each entry is a path string or a `{ path, sku? }` object. Takes precedence over category scope.",
+                                "type": "array",
+                                "items": {
+                                  "anyOf": []
+                                }
+                              },
+                              "excludedProducts": {
+                                "description": "These products never count toward the threshold. Each entry is a path string or a `{ path, sku? }` object. Wins over `includedProducts` and over category scope.",
+                                "type": "array",
+                                "items": {
+                                  "anyOf": []
+                                }
+                              },
+                              "includedCategories": {
+                                "description": "When non-empty, only products in at least one of these categories count toward the threshold (category `url_key`, exact match). A product matched by `includedProducts`/`excludedProducts` is decided first.",
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "excludedCategories": {
+                                "description": "Products in any of these categories never count toward the threshold (category `url_key`, exact match). Wins over `includedCategories`; a product in `includedProducts` still counts.",
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "disqualifyingProducts": {
+                                "description": "If any paid line matches one of these products, the promotion does not apply. Each entry is a path string or a `{ path, sku? }` object.",
+                                "type": "array",
+                                "items": {
+                                  "anyOf": []
+                                }
+                              },
+                              "disqualifyingCategories": {
+                                "description": "If any paid line's product is in one of these categories (or cannot be resolved), the promotion does not apply.",
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "includedCouponTypes": {
+                            "description": "Coupon type ids allowed on the lines this promotion prices. When this or `includedCouponGroups` is non-empty, coupon types not included are blocked. Each id must exist. Not allowed on conditional promotions.",
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "excludedCouponTypes": {
+                            "description": "Coupon type ids blocked on the lines this promotion prices. Wins over every other coupon scope field. Each id must exist. Not allowed on conditional promotions.",
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "includedCouponGroups": {
+                            "description": "Coupon type groups allowed on the lines this promotion prices (see coupon type `groups`). A type listed in `excludedCouponTypes` is still blocked. Not allowed on conditional promotions.",
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "excludedCouponGroups": {
+                            "description": "Coupon type groups blocked on the lines this promotion prices. A type listed in `includedCouponTypes` is still allowed. Not allowed on conditional promotions.",
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "promotions"
+                  ]
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "promotions": [
+                        {
+                          "id": "summer-sale",
+                          "name": "Summer Sale",
+                          "rules": [
+                            {
+                              "path": "/products/widget",
+                              "price": "9.99"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-permissions": [
+          "price_rules:read"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "PriceRules"
+        ]
+      },
+      "put": {
+        "operationId": "putCatalogPriceRules",
+        "summary": "Replace catalog price rules",
+        "description": "Validates and stores the full catalog price rules document, replacing any existing one. Normalizes rule paths and prices, enforces promotion-id uniqueness and start/end ordering. Coupon scope type ids must be existing coupon types when first added to a promotion; groups are free-form. Non-empty coupon scope fields are rejected on conditional promotions. Products whose effective price changes (including enable/disable) are purged from cache after the response; coupon scope changes purge nothing.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "description": "Bearer token. `Bearer <jwt>`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Content-Type",
+            "in": "header",
+            "required": true,
+            "description": "Must be `application/json`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rules stored (no body)."
+          },
+          "400": {
+            "description": "Body is not an object with a promotions array, fails schema validation, has malformed promotion conditions, blank coupon scope entries, non-empty coupon scope fields on a conditional promotion (empty ones are dropped), newly referenced unknown coupon type ids (ids already stored on the same promotion are not re-checked), duplicate promotion ids, invalid timestamps, or invalid prices.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "validation_failed",
+                      "message": "invalid price_rules",
+                      "errors": [
+                        {
+                          "path": "$.promotions[].id",
+                          "message": "must be unique"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-permissions": [
+          "price_rules:write"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "description": "The full catalog price rules document.",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "promotions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "rules": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "price": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "number"
+                                  }
+                                ]
+                              },
+                              "enabled": {
+                                "type": "boolean"
+                              },
+                              "start": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "end": {
+                                "type": "string",
+                                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                              },
+                              "custom": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": "string",
+                                  "maxLength": 10240
+                                }
+                              },
+                              "variants": {
+                                "type": "object",
+                                "additionalProperties": {
+                                  "type": "object",
+                                  "properties": {
+                                    "sku": {
+                                      "type": "string",
+                                      "minLength": 1
+                                    },
+                                    "price": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string"
+                                        },
+                                        {
+                                          "type": "number"
+                                        }
+                                      ]
+                                    },
+                                    "enabled": {
+                                      "type": "boolean"
+                                    },
+                                    "start": {
+                                      "type": "string",
+                                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                                    },
+                                    "end": {
+                                      "type": "string",
+                                      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+                                    },
+                                    "custom": {
+                                      "type": "object",
+                                      "additionalProperties": {
+                                        "type": "string",
+                                        "maxLength": 10240
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "sku",
+                                    "price"
+                                  ]
+                                }
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "price"
+                            ]
+                          }
+                        },
+                        "country": {
+                          "type": "string",
+                          "pattern": "^[a-z]{2}$"
+                        },
+                        "locale": {
+                          "type": "string",
+                          "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-[A-Z]{2}|-[0-9]{3})?$"
+                        },
+                        "conditions": {
+                          "description": "Conditions that make a catalog promotion conditional (gift with purchase). Only paid lines count. Any paid line matching a disqualifier blocks the promotion; otherwise it qualifies when at least one paid line is in scope and the in-scope subtotal reaches `minimumSubtotal`.",
+                          "type": "object",
+                          "properties": {
+                            "minimumSubtotal": {
+                              "description": "Minimum subtotal of the in-scope paid lines (after catalog promotions, before coupons). Defaults to 0.",
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "includedProducts": {
+                              "description": "When non-empty, only these products count toward the threshold. Each entry is a path string or a `{ path, sku? }` object. Takes precedence over category scope.",
+                              "type": "array",
+                              "items": {
+                                "anyOf": []
+                              }
+                            },
+                            "excludedProducts": {
+                              "description": "These products never count toward the threshold. Each entry is a path string or a `{ path, sku? }` object. Wins over `includedProducts` and over category scope.",
+                              "type": "array",
+                              "items": {
+                                "anyOf": []
+                              }
+                            },
+                            "includedCategories": {
+                              "description": "When non-empty, only products in at least one of these categories count toward the threshold (category `url_key`, exact match). A product matched by `includedProducts`/`excludedProducts` is decided first.",
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "excludedCategories": {
+                              "description": "Products in any of these categories never count toward the threshold (category `url_key`, exact match). Wins over `includedCategories`; a product in `includedProducts` still counts.",
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "disqualifyingProducts": {
+                              "description": "If any paid line matches one of these products, the promotion does not apply. Each entry is a path string or a `{ path, sku? }` object.",
+                              "type": "array",
+                              "items": {
+                                "anyOf": []
+                              }
+                            },
+                            "disqualifyingCategories": {
+                              "description": "If any paid line's product is in one of these categories (or cannot be resolved), the promotion does not apply.",
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "includedCouponTypes": {
+                          "description": "Coupon type ids allowed on the lines this promotion prices. When this or `includedCouponGroups` is non-empty, coupon types not included are blocked. Each id must exist. Not allowed on conditional promotions.",
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "excludedCouponTypes": {
+                          "description": "Coupon type ids blocked on the lines this promotion prices. Wins over every other coupon scope field. Each id must exist. Not allowed on conditional promotions.",
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "includedCouponGroups": {
+                          "description": "Coupon type groups allowed on the lines this promotion prices (see coupon type `groups`). A type listed in `excludedCouponTypes` is still blocked. Not allowed on conditional promotions.",
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "excludedCouponGroups": {
+                          "description": "Coupon type groups blocked on the lines this promotion prices. A type listed in `includedCouponTypes` is still allowed. Not allowed on conditional promotions.",
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "promotions"
+                ]
+              },
+              "examples": {
+                "example": {
+                  "value": {
+                    "promotions": [
+                      {
+                        "id": "summer-sale",
+                        "name": "Summer Sale",
+                        "rules": [
+                          {
+                            "path": "/products/widget",
+                            "price": "9.99"
+                          },
+                          {
+                            "path": "/products/gadget",
+                            "price": "4.99",
+                            "enabled": false
+                          }
+                        ]
+                      },
+                      {
+                        "id": "flash-sale",
+                        "name": "Flash Sale",
+                        "excludedCouponGroups": [
+                          "affiliate"
+                        ],
+                        "includedCouponTypes": [
+                          "employee-vip"
+                        ],
+                        "rules": [
+                          {
+                            "path": "/products/widget",
+                            "price": "7.99",
+                            "start": "2026-12-10T00:00:00Z",
+                            "end": "2026-12-15T00:00:00Z"
+                          }
+                        ]
+                      },
+                      {
+                        "id": "blender-gift",
+                        "name": "Free tumbler with a blender over $300",
+                        "conditions": {
+                          "minimumSubtotal": 300,
+                          "includedCategories": [
+                            "blenders"
+                          ],
+                          "excludedProducts": [
+                            "/products/refurbished-blender"
+                          ],
+                          "disqualifyingCategories": [
+                            "commercial"
+                          ]
+                        },
+                        "rules": [
+                          {
+                            "path": "/products/tumbler",
+                            "price": "0"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "PriceRules"
+        ]
+      },
+      "delete": {
+        "operationId": "deleteCatalogPriceRules",
+        "summary": "Delete catalog price rules",
+        "description": "Removes the catalog price rules document and purges related cache markers.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "description": "Bearer token. `Bearer <jwt>`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rules deleted (no body). Also returned when nothing was stored."
+          }
+        },
+        "x-permissions": [
+          "price_rules:write"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "PriceRules"
+        ]
+      }
+    },
+    "/{org}/sites/{site}/price-rules/cart": {
+      "parameters": [
+        {
+          "name": "org",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Organization identifier."
+        },
+        {
+          "name": "site",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "description": "Site identifier."
+        },
+        {
+          "name": "active",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": [
+              "true"
+            ]
+          },
+          "description": "When `true`, returns only enabled rules and does NOT require auth."
+        }
+      ],
+      "get": {
+        "operationId": "getCartPriceRules",
+        "summary": "Retrieve cart price rules",
+        "description": "Returns the cart price rules array. Without `?active=true`, requires auth and returns the full array; with `?active=true`, returns only enabled rules and is unauthenticated. A rule is enabled unless `enabled` is `false`. Cart rules have no schedule, so the `simulateDate` query parameter (non-production only) does not change which rules are returned; it is accepted for consistency with the other pricing endpoints, and when applied the response carries the time in the `x-simulated-at` header.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": false,
+            "description": "Bearer token. Required unless `?active=true`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "simulateDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Non-production only, for testing promotions before they start. An ISO 8601 date or date-time (e.g. `2030-01-15T00:00:00-05:00`; URL-encode a `+` offset; values without an offset are UTC) at which catalog promotions, gift-with-purchase conditions and coupon expiry are evaluated instead of the current time. Applies only on non-production environments for sites whose config sets `timeTravel.enabled: true`; otherwise, or when the value is not a valid date, it is ignored and the current time is used. When applied, the response reports the time in `simulatedAt`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The cart price rules array (empty `[]` if none stored).",
+            "headers": {
+              "Content-Type": {
+                "description": "application/json",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "priority": {
+                        "type": "integer"
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "conditions": {
+                        "type": "object",
+                        "properties": {
+                          "minimumSubtotal": {
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "requiredProducts": {
+                            "type": "array",
+                            "items": {
+                              "anyOf": []
+                            }
+                          },
+                          "excludedProducts": {
+                            "type": "array",
+                            "items": {
+                              "anyOf": []
+                            }
+                          },
+                          "requiredCategories": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "excludedCategories": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      },
+                      "actions": {
+                        "type": "object",
+                        "properties": {
+                          "percentOff": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "fixedOff": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "freeShipping": {
+                            "type": "boolean"
+                          },
+                          "includedShippingTypes": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      },
+                      "stackable": {
+                        "type": "boolean"
+                      },
+                      "incompatibleTypes": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "country": {
+                        "type": "string",
+                        "pattern": "^[a-z]{2}$"
+                      },
+                      "locale": {
+                        "type": "string",
+                        "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-[A-Z]{2}|-[0-9]{3})?$"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "priority",
+                      "conditions",
+                      "actions"
+                    ]
+                  }
+                },
+                "examples": {
+                  "example": {
+                    "value": [
+                      {
+                        "id": "cart-10off",
+                        "name": "10% off over $50",
+                        "priority": 1,
+                        "conditions": {
+                          "minimumSubtotal": 50
+                        },
+                        "actions": {
+                          "percentOff": 10
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-permissions": [
+          "price_rules:read"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "PriceRules"
+        ]
+      },
+      "put": {
+        "operationId": "putCartPriceRules",
+        "summary": "Replace cart price rules",
+        "description": "Validates and stores the full cart price rules array, replacing any existing one. Defaults `stackable` to true and `incompatibleTypes` to `[]`.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "required": true,
+            "description": "Bearer token. `Bearer <jwt>`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Content-Type",
+            "in": "header",
+            "required": true,
+            "description": "Must be `application/json`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rules stored (no body)."
+          },
+          "400": {
+            "description": "Body is not an array or fails schema validation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                },
+                "examples": {
+                  "example": {
+                    "value": {
+                      "code": "validation_failed",
+                      "message": "invalid request",
+                      "errors": [
+                        {
+                          "path": "$",
+                          "message": "must be an array"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-permissions": [
+          "price_rules:write"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "description": "The full cart price rules array.",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "priority": {
+                      "type": "integer"
+                    },
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "conditions": {
+                      "type": "object",
+                      "properties": {
+                        "minimumSubtotal": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "requiredProducts": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": []
+                          }
+                        },
+                        "excludedProducts": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": []
+                          }
+                        },
+                        "requiredCategories": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "excludedCategories": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "actions": {
+                      "type": "object",
+                      "properties": {
+                        "percentOff": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "fixedOff": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "freeShipping": {
+                          "type": "boolean"
+                        },
+                        "includedShippingTypes": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "stackable": {
+                      "type": "boolean"
+                    },
+                    "incompatibleTypes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "country": {
+                      "type": "string",
+                      "pattern": "^[a-z]{2}$"
+                    },
+                    "locale": {
+                      "type": "string",
+                      "pattern": "^[a-z]{2,3}(-[A-Z][a-z]{3})?(-[A-Z]{2}|-[0-9]{3})?$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "priority",
+                    "conditions",
+                    "actions"
+                  ]
+                }
+              },
+              "examples": {
+                "example": {
+                  "value": [
+                    {
+                      "id": "cart-10off",
+                      "name": "10% off over $50",
+                      "priority": 1,
+                      "conditions": {
+                        "minimumSubtotal": 50
+                      },
+                      "actions": {
+                        "percentOff": 10
+                      }
+                    },
+                    {
+                      "id": "cart-holiday",
+                      "name": "Holiday free shipping (paused)",
+                      "priority": 2,
+                      "enabled": false,
+                      "conditions": {
+                        "minimumSubtotal": 0
+                      },
+                      "actions": {
+                        "freeShipping": true
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "PriceRules"
+        ]
+      }
     }
   },
   "components": {
@@ -7767,10 +11621,10 @@
             "type": "string"
           },
           "path": {
-            "description": "URL path for this product (e.g. \"/products/my-product\").",
+            "description": "URL path for this product (e.g. \"/products/my-product\"). Folder segments may contain letters, digits, `_` and `.`, joined by single `-`; the last segment only lowercase letters and digits joined by single `-`.",
             "type": "string",
-            "pattern": "^\\/([a-z0-9_]+([-_][a-z0-9_]+)*\\/)*[a-z0-9]+(-[a-z0-9]+)*$",
-            "maxLength": 900
+            "pattern": "^\\/(?:(?!\\.(?:\\/|$))(?![^/]*\\.\\.)[A-Za-z0-9_.]+(?:-[A-Za-z0-9_.]+)*\\/)*[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "maxLength": 950
           },
           "urlKey": {
             "description": "URL key used to construct the canonical path.",
@@ -10222,22 +14076,96 @@
         }
       },
       "BatchCreateCouponsRequest": {
-        "description": "Parameters for batch-generating unique coupon codes for an existing type.",
+        "description": "Generate unique coupon codes (`count`, `prefix`) or import existing codes (`items`) for an existing type.",
         "type": "object",
         "properties": {
           "typeId": {
-            "description": "Coupon type the generated codes reference.",
+            "description": "Coupon type the codes reference.",
             "type": "string"
           },
           "count": {
-            "description": "Number of codes to generate (max 500). Defaults to 1.",
+            "description": "Number of codes to generate (max 500). Defaults to 1. Not allowed with `items`.",
             "type": "integer",
             "minimum": 1,
             "maximum": 500
           },
           "prefix": {
-            "description": "Optional code prefix. Defaults to \"CODE\".",
+            "description": "Optional code prefix. Defaults to \"CODE\". Not allowed with `items`.",
             "type": "string"
+          },
+          "items": {
+            "description": "Existing codes to import (max 1000). Switches the request to import mode.",
+            "type": "array",
+            "items": {
+              "description": "An existing coupon code to import, with optional per-code settings that override the request-level defaults.",
+              "type": "object",
+              "properties": {
+                "code": {
+                  "description": "The coupon code (case-insensitive; normalized to uppercase). Letters, digits, hyphens, underscores; max 64 chars.",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "discountOverride": {
+                  "description": "Overrides the coupon type's flat discount for this code. Not allowed when the type is a product-list coupon.",
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "discountType": {
+                      "type": "string",
+                      "enum": [
+                        "percentage",
+                        "fixed"
+                      ]
+                    },
+                    "discountValue": {
+                      "type": "number",
+                      "minimum": 0
+                    }
+                  },
+                  "required": [
+                    "discountType",
+                    "discountValue"
+                  ]
+                },
+                "usageLimit": {
+                  "description": "Total redemption limit; null for unlimited.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "usesPerCustomer": {
+                  "description": "Per-customer redemption limit; null for unlimited.",
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 0
+                },
+                "expiresAt": {
+                  "description": "Expiry as an ISO 8601 date, or date and time with an offset (stored as UTC); null for a code that never expires.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "active": {
+                  "description": "Whether the code can be redeemed. Defaults to true (also when null).",
+                  "type": [
+                    "boolean",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "code"
+              ]
+            },
+            "maxItems": 1000
           },
           "discountOverride": {
             "description": "Overrides the coupon type's flat discount for this code. Not allowed when the type is a product-list coupon.",
@@ -10266,20 +14194,32 @@
           "usageLimit": {
             "description": "Total redemption limit for every code; null for unlimited.",
             "type": [
-              "number",
+              "integer",
               "null"
-            ]
+            ],
+            "minimum": 0
           },
           "usesPerCustomer": {
             "description": "Per-customer redemption limit for every code; null for unlimited.",
             "type": [
-              "number",
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "expiresAt": {
+            "description": "Expiry timestamp (ISO 8601) applied to every code. In import mode: a date, or date and time with an offset, stored as UTC.",
+            "type": [
+              "string",
               "null"
             ]
           },
-          "expiresAt": {
-            "description": "Expiry timestamp (ISO 8601) applied to every generated code.",
-            "type": "string"
+          "active": {
+            "description": "Whether the codes can be redeemed. Defaults to true (also when null).",
+            "type": [
+              "boolean",
+              "null"
+            ]
           }
         },
         "required": [
