@@ -44,7 +44,7 @@ Unknown roles are ignored. A user session with an email always receives the `use
 | `orders:list` | No | Yes | No | Yes |
 | `orders:read` | Yes | Yes | Yes | Yes |
 | `orders:write` | Yes | Yes | Yes | Yes |
-| `orders:custom:write` | No | No | No | Yes |
+| `orders:custom:write` | No | Yes | Yes | Yes |
 | `index:read` | No | Yes | Yes | Yes |
 | `index:write` | No | Yes | Yes | Yes |
 | `customers:read` | No | Yes | No | Yes |
