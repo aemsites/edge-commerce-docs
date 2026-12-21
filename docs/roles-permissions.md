@@ -13,9 +13,9 @@ managed: true
 sourceFormat: markdown
 sources:
   helix-commerce-api:
-    version: "v2.52.2"
-    lastReviewedCommit: "f8030ce"
-    lastContentCommit: "70951d6"
+    version: "v2.91.4"
+    lastReviewedCommit: "4ebe8e1"
+    lastContentCommit: "4ebe8e1"
 ---
 
 # Roles and permissions
@@ -44,7 +44,7 @@ Unknown roles are ignored. A user session with an email always receives the `use
 | `orders:list` | No | Yes | No | Yes |
 | `orders:read` | Yes | Yes | Yes | Yes |
 | `orders:write` | Yes | Yes | Yes | Yes |
-| `orders:custom:write` | No | No | No | Yes |
+| `orders:custom:write` | No | Yes | Yes | Yes |
 | `index:read` | No | Yes | Yes | Yes |
 | `index:write` | No | Yes | Yes | Yes |
 | `customers:read` | No | Yes | No | Yes |
@@ -86,8 +86,8 @@ The groups below help you find individual permissions for a task. They do not gr
 | Config | `config:read`, `config:write` | [Site configuration](/configuration/site) management |
 | Checkout secrets | `secrets:write` | Writing encrypted provider credentials |
 | Service tokens | `service_token:read`, `service_token:write`, `service_token:create` | Managing service and legacy site tokens |
-| Admins | `admins:read`, `admins:write` | Internal site-admin record management. Not available to service tokens |
-| Email | `emails:send` and optional scoped variants | Sending transactional emails |
+| Admins | `admins:read`, `admins:write` | Site-admin record management. Not available to service tokens |
+| Email | `emails:send` plus destination scopes for JWT service tokens | Sending transactional emails; scopes must cover every recipient |
 | Journal | `journal:orders:read`, `journal:general:read` | Reading [journal entries](/orders/journal) |
 | Promotions | `coupons:read`, `coupons:write`, `price_rules:read`, `price_rules:write` | Managing coupons and price rules |
 
@@ -100,7 +100,7 @@ emails:send:alerts@example.com
 emails:send:*@example.com
 ```
 
-When scoped email permissions are present, the token must also include the base `emails:send` permission. Admin sessions bypass email destination scoping.
+JWT service tokens must include both the base `emails:send` permission and destination scopes covering every recipient, including CC and BCC addresses. Admin sessions bypass email destination scoping.
 
 ## Next steps
 

@@ -14,9 +14,9 @@ managed: true
 sourceFormat: markdown
 sources:
   helix-commerce-api:
-    version: "v2.52.2"
-    lastReviewedCommit: "f8030ce"
-    lastContentCommit: "6fb1e2b"
+    version: "v2.91.4"
+    lastReviewedCommit: "4ebe8e1"
+    lastContentCommit: "4ebe8e1"
 ---
 
 # Avalara tax
@@ -121,6 +121,15 @@ Omitted match fields act as wildcards. A rule without `match` is a default candi
 A `provider` rule uses Avalara. Its optional `adjustments.taxAdjustmentRate` must be between `0` and `1`; `0.1` adds 10% to the calculated tax total and line-level tax values. A matched rule adjustment takes precedence over `paymentMethodFees`. A `fallback` rule skips Avalara and uses the configured rate-based tax table. Fallback rules cannot include `adjustments`.
 
 Storefronts must send the matching `paymentMethod`, `checkoutFlow`, and `entryPoint` values in order estimates and order previews. See [Estimates and cart totals](/estimates#common-request-fields).
+
+## Tax calculation flow
+
+| Diagram |
+| --- |
+| ![Order estimation for a requested shipping method. Storefront posts an order estimate with items, a partial shipping address, the selected shipping method ID and the applicable payment method, checkout flow and entry point. The API calculates discounts and effective shipping cost, resolves tax configuration, and selects the most specific matching conditional tax rule, breaking ties by configuration order. If Avalara is enabled and the selected rule does not request fallback, the API posts to the configured Avalara service URL with discounted item lines, shipping, destination and configured origin address. The default transaction type is SalesOrder and commit defaults to false. The API validates the response and uses its line taxes and total tax. Request errors, timeout, unsuccessful HTTP responses, or invalid response data cause table-based fallback when available. If configuration is absent or disabled, or a matching fallback rule is selected, the API skips Avalara and uses the table-based fallback when available. With active configuration, an applicable rule tax adjustment takes precedence over the payment method fee and applies to provider tax or available fallback tax. With no enabled configuration, no provider-configured adjustment applies. The API returns HTTP 200 with shipping methods and their tax amounts and totals. This endpoint does not create an order or issue an estimate token. The partial-address estimate does not forward a street address or product-specific tax codes. Order preview is not drawn.](/docs/diagrams/avalara-tax-during-order-estimation-light-5607ac00554003ac46935463e36045de5b34c9a78a767b2daa84b2cefab0204b.jpg) |
+| ![Order estimation for a requested shipping method. Storefront posts an order estimate with items, a partial shipping address, the selected shipping method ID and the applicable payment method, checkout flow and entry point. The API calculates discounts and effective shipping cost, resolves tax configuration, and selects the most specific matching conditional tax rule, breaking ties by configuration order. If Avalara is enabled and the selected rule does not request fallback, the API posts to the configured Avalara service URL with discounted item lines, shipping, destination and configured origin address. The default transaction type is SalesOrder and commit defaults to false. The API validates the response and uses its line taxes and total tax. Request errors, timeout, unsuccessful HTTP responses, or invalid response data cause table-based fallback when available. If configuration is absent or disabled, or a matching fallback rule is selected, the API skips Avalara and uses the table-based fallback when available. With active configuration, an applicable rule tax adjustment takes precedence over the payment method fee and applies to provider tax or available fallback tax. With no enabled configuration, no provider-configured adjustment applies. The API returns HTTP 200 with shipping methods and their tax amounts and totals. This endpoint does not create an order or issue an estimate token. The partial-address estimate does not forward a street address or product-specific tax codes. Order preview is not drawn.](/docs/diagrams/avalara-tax-during-order-estimation-dark-a7866b6ebc171589cf1dd6ae7ee7bb9dbe57d6104e418a5c01b410cbb4cdeaeb.jpg) |
+
+Order estimate for one requested shipping method. Avalara receives discounted merchandise and effective shipping costs; a partial-address estimate does not send a street address or product-specific tax codes. Provider failures use table-based fallback when available. This estimate creates no order and issues no estimate token; order preview is a separate step.
 
 ## Next steps
 

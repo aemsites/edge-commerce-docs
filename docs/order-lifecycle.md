@@ -13,9 +13,9 @@ managed: true
 sourceFormat: markdown
 sources:
   helix-commerce-api:
-    version: "v2.91.2"
-    lastReviewedCommit: "318682a"
-    lastContentCommit: "318682a"
+    version: "v2.91.4"
+    lastReviewedCommit: "4ebe8e1"
+    lastContentCommit: "4ebe8e1"
 ---
 
 # Order lifecycle
@@ -65,13 +65,18 @@ Use estimates while the cart changes, preview the selected cart before submissio
 | `pending` | The order exists and can accept a new payment initiation |
 | `payment_processing` | A payment is in progress: the API is waiting for a redirect provider's return or cancel callback, or processing a synchronous wallet charge |
 | `payment_requires_confirmation` | The buyer approved a PayPal order-review payment; the storefront must confirm or cancel it |
-| `payment_pending` | Payment was accepted but has not settled yet; the order awaits a settlement update |
+| `payment_pending` | Payment was accepted but has not settled yet; the order awaits a settlement update. A pending PayPal Express initiation result instead leaves the order in `pending` |
 | `payment_completed` | Payment processing completed successfully |
 | `payment_cancelled` | The buyer cancelled, the provider declined, fraud evaluation failed, or another failure ended the payment flow |
 
 Only `pending` orders accept a new payment initiation. When retrying an initiation, reuse its idempotency key: the API replays a stored result even if the order has since left `pending`.
 
 ## Example checkout sequence
+
+| Diagram |
+| --- |
+| ![Sequence diagram with three participants: storefront and browser, Edge Commerce API, and PayPal. All API paths are relative to /{org}/sites/{site}. The storefront requests shipping estimates and receives rates. It previews the selected order and receives totals and an estimateToken, then creates the order with that same token and receives an order ID in pending state. It initiates standard PayPal payment with an idempotencyKey and receives a redirectUrl. The browser opens PayPal, the buyer approves, and the browser returns to the API callback. Two alternative completed-payment paths follow. With order review disabled, the API captures or authorizes the payment, checks the result and configured fraud evaluation, records payment_completed, and redirects the browser to successUrl. With orderReview.checkout enabled, the API first redirects to reviewUrl with the order in payment_requires_confirmation. The storefront posts payment confirmation with a confirmation idempotency key. The API processes payment and checks, records payment_completed, and returns completed JSON rather than a success redirect. Instead of confirming, the storefront can post cancellation, which ends in payment_cancelled without capture. Retries reuse the key for their operation. Guest preview and creation send X-Recaptcha-Token when required by site configuration. Only completed standard redirect paths are illustrated; pending payments, failures, wallets, PayPal Express, and provider setup details are omitted.](/docs/diagrams/from-cart-estimate-to-payment-light-61c244d74dcebe6f60103716439a6bceb0c585d06c2c3d4ccae99ffffbcc1598.jpg) |
+| ![Sequence diagram with three participants: storefront and browser, Edge Commerce API, and PayPal. All API paths are relative to /{org}/sites/{site}. The storefront requests shipping estimates and receives rates. It previews the selected order and receives totals and an estimateToken, then creates the order with that same token and receives an order ID in pending state. It initiates standard PayPal payment with an idempotencyKey and receives a redirectUrl. The browser opens PayPal, the buyer approves, and the browser returns to the API callback. Two alternative completed-payment paths follow. With order review disabled, the API captures or authorizes the payment, checks the result and configured fraud evaluation, records payment_completed, and redirects the browser to successUrl. With orderReview.checkout enabled, the API first redirects to reviewUrl with the order in payment_requires_confirmation. The storefront posts payment confirmation with a confirmation idempotency key. The API processes payment and checks, records payment_completed, and returns completed JSON rather than a success redirect. Instead of confirming, the storefront can post cancellation, which ends in payment_cancelled without capture. Retries reuse the key for their operation. Guest preview and creation send X-Recaptcha-Token when required by site configuration. Only completed standard redirect paths are illustrated; pending payments, failures, wallets, PayPal Express, and provider setup details are omitted.](/docs/diagrams/from-cart-estimate-to-payment-dark-8ae01113e49c3f17e0b2ef78dc3051ed3c12174fbaece6a0e8163b3de26de0da.jpg) |
 
 This guest example assumes a configured site with the illustrated product, shipping method, coupon, and payment provider. Replace the sample catalog and configuration values with your site's values. Responses are illustrative excerpts, not results from an executed checkout.
 
@@ -295,7 +300,7 @@ Use estimates for provisional cart decisions: products, quantities, address, shi
 | `tax` | An address changes and you need a tax rate | Tax estimate for the supplied address |
 | `shipping` | The shopper needs shipping choices | Available rates, adjusted for eligible free-shipping discounts |
 | `price` | Products, quantities, or coupon selection change | Promotions, coupons, automatic-rule discounts, line allocations, and free-item grants |
-| `order` | You need totals for one or more shipping methods | Per-method subtotal, tax, shipping, discounts, and total |
+| `order` | You need totals for one or more shipping methods | Per-method shipping rate, tax amount, and total; top-level subtotal and discounts for the default or requested method |
 
 These calls support cart pages, shipping selection, and wallet address callbacks. They neither persist an order nor issue the token that locks the selected-order estimate.
 
@@ -411,7 +416,7 @@ PayPal Express checks the approved PayPal status and amount against the stored o
 
 PayPal order review can be enabled independently for standard and express checkout. Approval then moves the order to `payment_requires_confirmation` instead of immediately processing capture. Standard redirect checkout sends the shopper to the configured review page. Express returns a `review` action without a review URL or redirect, so the storefront handles navigation. Display the final review and call `POST /orders/{orderId}/payments/confirm` to process the approved payment, or `POST /orders/{orderId}/payments/cancel` if the shopper abandons it.
 
-Confirmation requires an idempotency key. Concurrent confirmations are serialized; same-key retries replay a stored result or receive a retryable response while confirmation is in progress. Concurrent confirmations and transient errors during confirmation can return retryable HTTP 503. Retry with the same key. A non-retryable failed confirmation returns `checkoutFailure: "retry"` or `"contact_support"`, with `cancelled: true` when the order was cancelled. Confirmation can also return `pending`: a successful HTTP response does not necessarily mean payment completed.
+Confirmation requires an idempotency key. Same-key retries replay a stored result or receive a retryable response while confirmation is in progress. Conflicting confirmation writes receive a retryable response, but confirmations with different keys can overlap. Concurrent confirmations and transient errors during confirmation can return retryable HTTP 503. Retry with the same key. A non-retryable failed confirmation returns `checkoutFailure: "retry"` or `"contact_support"`, with `cancelled: true` when the order was cancelled. Confirmation can also return `pending`: a successful HTTP response does not necessarily mean payment completed.
 
 Failed orders expose the customer-safe outcome at `order.payment.checkoutFailure`. `retry` covers authorization-stage declines and capture errors; `contact_support` covers other terminal failures. Successful orders and buyer cancellations have no failure outcome. Technical provider and fraud reasons remain in the admin-only journal rather than customer-readable failure fields.
 
@@ -421,7 +426,7 @@ Configure an HTTPS `reviewUrl` when order review is enabled for either flow. For
 
 Wallet and direct-charge flows can finish during initiation without a browser redirect. They do not always skip `payment_processing`: Chase Wallet records that state while charging, whereas PayPal Express can complete inline without it.
 
-Some PayPal payments can be accepted before settlement. These payments move the order to `payment_pending`; the order is completed after a settlement update.
+Some PayPal payments can be accepted before settlement. A pending PayPal Express initiation result leaves the order in `pending`, rather than moving it to `payment_pending`. A pending payment result is not proof that payment completed.
 
 After payment completes, coupon usage is recorded only for contributing coupons: those with a positive applied discount or free shipping that covers the selected method. Rejected coupons, zero-contribution coupons, and free-shipping coupons that do not cover that method consume no usage. Usage-update failures do not change the payment result.
 
@@ -455,7 +460,7 @@ See [Service tokens](/authentication/service-tokens) for scoped automation crede
 
 ## Order journal
 
-Order state transitions are written to an internal order journal for admin and operations tooling; it is not a public storefront API.
+Order state transitions are written to the order journal for admin and operations tooling, not customer-facing storefront access.
 
 ## Order confirmation email
 
