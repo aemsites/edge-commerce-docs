@@ -14,9 +14,9 @@ managed: true
 sourceFormat: markdown
 sources:
   helix-commerce-api:
-    version: "v2.52.2"
-    lastReviewedCommit: "f8030ce"
-    lastContentCommit: "c564649"
+    version: "v2.91.4"
+    lastReviewedCommit: "4ebe8e1"
+    lastContentCommit: "4ebe8e1"
 ---
 
 # PayPal payments
@@ -76,6 +76,13 @@ When order review is enabled for either flow, `reviewUrl` must be a valid HTTPS 
 
 When order review is enabled for a flow, PayPal approval returns the customer to `reviewUrl` and leaves the order in `payment_requires_confirmation`. No funds are captured at approval. Your storefront must display an order-review step and explicitly confirm the order to capture payment. Without order review, payment is processed after approval and the customer is sent to `successUrl`. If PayPal reports the payment as pending, the order enters `payment_pending` while settlement completes.
 
+| Diagram |
+| --- |
+| ![A pending order already exists. The storefront initiates a standard PayPal payment with an idempotency key. Edge Commerce API creates a PayPal order, receives an approval URL, and returns a redirect result. The browser opens PayPal and the shopper approves, then the browser follows the return to the API callback. With order review disabled, the API captures the payment, checks the amount, currency and configured fraud checks, records completion and redirects to the success page. With order review enabled, the API records that confirmation is required without capture and redirects to the review page. After the shopper explicitly confirms, the storefront posts payment confirmation with an idempotency key. The API captures, checks the result, records completion and returns completed JSON. Only successful completed transactions using the default capture action are drawn. Pending transactions instead enter a pending payment state. A success-page redirect alone does not prove completion. PayPal Express, authorize mode and failure paths are not drawn.](/docs/diagrams/paypal-redirected-checkout-light-e83e0a07705cc25791db4a560d2cd2a749fff26f306d4393a7aca81de758b923.jpg) |
+| ![A pending order already exists. The storefront initiates a standard PayPal payment with an idempotency key. Edge Commerce API creates a PayPal order, receives an approval URL, and returns a redirect result. The browser opens PayPal and the shopper approves, then the browser follows the return to the API callback. With order review disabled, the API captures the payment, checks the amount, currency and configured fraud checks, records completion and redirects to the success page. With order review enabled, the API records that confirmation is required without capture and redirects to the review page. After the shopper explicitly confirms, the storefront posts payment confirmation with an idempotency key. The API captures, checks the result, records completion and returns completed JSON. Only successful completed transactions using the default capture action are drawn. Pending transactions instead enter a pending payment state. A success-page redirect alone does not prove completion. PayPal Express, authorize mode and failure paths are not drawn.](/docs/diagrams/paypal-redirected-checkout-dark-633ca80fe8ad8f5c01010bcf9089bb305498ad4df2e143bc1a3f6226eee8ec60.jpg) |
+
+Standard redirected checkout using the default capture action. The two branches show successful completed transactions. Pending payments remain pending; verify stored order state rather than treating a success-page redirect as proof of completion. PayPal Express, authorize mode and failure paths are not shown.
+
 > The `enabled` field is reserved for future use. Configuring it does not currently change provider behavior.
 
 ## Next steps
@@ -84,10 +91,3 @@ When order review is enabled for a flow, PayPal approval returns the customer to
 - [Order lifecycle](/orders/lifecycle): Order states and payment callbacks
 - [Secrets store](/checkout/secrets): Writing and resolving credentials
 - [API reference](/api-reference): Complete API endpoint reference
-
-| Diagram |
-| --- |
-| ![A pending order already exists. The storefront initiates a standard PayPal payment with an idempotency key. Edge Commerce API creates a PayPal order, receives an approval URL, and returns a redirect result. The browser opens PayPal and the shopper approves, then the browser follows the return to the API callback. With order review disabled, the API captures the payment, checks the amount, currency and configured fraud checks, records completion and redirects to the success page. With order review enabled, the API records that confirmation is required without capture and redirects to the review page. After the shopper explicitly confirms, the storefront posts payment confirmation with an idempotency key. The API captures, checks the result, records completion and returns completed JSON. Only successful completed transactions using the default capture action are drawn. Pending transactions instead enter a pending payment state. A success-page redirect alone does not prove completion. PayPal Express, authorize mode and failure paths are not drawn.](/docs/diagrams/paypal-redirected-checkout-light-e83e0a07705cc25791db4a560d2cd2a749fff26f306d4393a7aca81de758b923.jpg) |
-| ![A pending order already exists. The storefront initiates a standard PayPal payment with an idempotency key. Edge Commerce API creates a PayPal order, receives an approval URL, and returns a redirect result. The browser opens PayPal and the shopper approves, then the browser follows the return to the API callback. With order review disabled, the API captures the payment, checks the amount, currency and configured fraud checks, records completion and redirects to the success page. With order review enabled, the API records that confirmation is required without capture and redirects to the review page. After the shopper explicitly confirms, the storefront posts payment confirmation with an idempotency key. The API captures, checks the result, records completion and returns completed JSON. Only successful completed transactions using the default capture action are drawn. Pending transactions instead enter a pending payment state. A success-page redirect alone does not prove completion. PayPal Express, authorize mode and failure paths are not drawn.](/docs/diagrams/paypal-redirected-checkout-dark-633ca80fe8ad8f5c01010bcf9089bb305498ad4df2e143bc1a3f6226eee8ec60.jpg) |
-
-Standard redirected checkout using the default capture action. The two branches show successful completed transactions. Pending payments remain pending; verify stored order state rather than treating a success-page redirect as proof of completion. PayPal Express, authorize mode and failure paths are not shown.
