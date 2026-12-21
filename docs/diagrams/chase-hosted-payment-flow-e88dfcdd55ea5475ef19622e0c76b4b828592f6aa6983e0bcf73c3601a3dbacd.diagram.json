@@ -1,0 +1,33 @@
+{
+  "version": 3,
+  "spec": {
+    "version": 4,
+    "type": "svg",
+    "style": "helix-docs-v1",
+    "mode": "static",
+    "title": "Chase hosted payment flow",
+    "claim": "Start with a pending order; the API initializes the hosted page and verifies Chase's result after the browser returns.",
+    "alt": "Successful Chase Hosted Pay Page sequence. The storefront posts payment initiation for a pending order using provider chase, paymentMethod card, and an idempotencyKey. The API initializes a session with Chase, which returns a session identifier called uID. The API returns requires_action with redirectUrl and records payment_processing. The browser opens that URL and the shopper enters card details at Chase. The browser returns from Chase to the API callback. The API queries Chase's serviceUrl for the transaction result, checks approval and configured fraud evaluation, and completes the order in payment_completed state. It redirects the browser to successUrl with orderId. This diagram shows normal successful completion only. The storefront must verify stored order state rather than treating a redirect alone as proof of completion. Failure and cancellation paths are covered in the accompanying test instructions.",
+    "caption": "Normal successful card checkout using the Chase Hosted Pay Page. The API queries Chase directly before completing the order; the browser return alone does not confirm payment. Failure, cancellation, and recovery paths are not shown.",
+    "footer": "Start with a pending order. Reuse the initiation key on retries, and check the stored order state after returning.",
+    "width": 960,
+    "height": 900,
+    "body": "<defs><marker id=\"chase-call\" markerWidth=\"8\" markerHeight=\"8\" refX=\"7\" refY=\"4\" orient=\"auto\"><path d=\"M0 0 L8 4 L0 8 Z\" fill=\"#536174\"/></marker><marker id=\"chase-success\" markerWidth=\"8\" markerHeight=\"8\" refX=\"7\" refY=\"4\" orient=\"auto\"><path d=\"M0 0 L8 4 L0 8 Z\" fill=\"#0367e0\"/></marker></defs><rect x=\"0\" y=\"0\" width=\"960\" height=\"900\" fill=\"#ffffff\"/><text x=\"30\" y=\"28\" font-family=\"monospace\" font-size=\"14\" fill=\"#536174\">API prefix: /{org}/sites/{site}</text><g stroke=\"#dadada\" stroke-width=\"1\" stroke-dasharray=\"4 6\"><line x1=\"150\" y1=\"120\" x2=\"150\" y2=\"800\"/><line x1=\"505\" y1=\"120\" x2=\"505\" y2=\"800\"/><line x1=\"810\" y1=\"120\" x2=\"810\" y2=\"800\"/></g><g stroke=\"#536174\" stroke-width=\"1.5\" fill=\"none\" marker-end=\"url(#chase-call)\"><line x1=\"150\" y1=\"185\" x2=\"505\" y2=\"185\"/><line x1=\"505\" y1=\"240\" x2=\"810\" y2=\"240\"/><line x1=\"150\" y1=\"430\" x2=\"810\" y2=\"430\"/><line x1=\"810\" y1=\"490\" x2=\"505\" y2=\"490\"/><line x1=\"505\" y1=\"556\" x2=\"810\" y2=\"556\"/></g><g stroke=\"#536174\" stroke-width=\"1.5\" stroke-dasharray=\"6 5\" fill=\"none\" marker-end=\"url(#chase-call)\"><line x1=\"810\" y1=\"294\" x2=\"505\" y2=\"294\"/><line x1=\"505\" y1=\"360\" x2=\"150\" y2=\"360\"/><line x1=\"810\" y1=\"612\" x2=\"505\" y2=\"612\"/></g><line x1=\"505\" y1=\"760\" x2=\"150\" y2=\"760\" stroke=\"#0367e0\" stroke-width=\"1.8\" stroke-dasharray=\"6 5\" marker-end=\"url(#chase-success)\"/><g fill=\"#f8f8f8\" stroke=\"#dadada\" stroke-width=\"1\"><rect x=\"50\" y=\"60\" width=\"200\" height=\"60\" rx=\"10\"/><rect x=\"720\" y=\"60\" width=\"180\" height=\"60\" rx=\"10\"/><rect x=\"540\" y=\"640\" width=\"350\" height=\"64\" rx=\"8\"/></g><rect x=\"395\" y=\"60\" width=\"220\" height=\"60\" rx=\"10\" fill=\"#f8f8f8\" stroke=\"#0367e0\" stroke-width=\"1\"/><g font-family=\"system-ui\" fill=\"#20242b\" text-anchor=\"middle\"><text x=\"150\" y=\"86\" font-size=\"18\" font-weight=\"600\">Storefront</text><text x=\"150\" y=\"108\" font-size=\"14\" fill=\"#536174\">and shopper's browser</text><text x=\"505\" y=\"95\" font-size=\"18\" font-weight=\"600\">Edge Commerce API</text><text x=\"810\" y=\"86\" font-size=\"18\" font-weight=\"600\">Chase</text><text x=\"810\" y=\"108\" font-size=\"14\" fill=\"#536174\">Hosted Pay Page</text></g><g font-family=\"monospace\" font-size=\"14\" fill=\"#20242b\" text-anchor=\"middle\"><text x=\"328\" y=\"143\">POST …/orders/{orderId}/payments</text><text x=\"328\" y=\"165\" font-size=\"13\">chase · card · idempotencyKey</text><text x=\"328\" y=\"346\" font-size=\"13\">state: payment_processing</text><text x=\"328\" y=\"738\">302 → successUrl?orderId=…</text></g><g font-family=\"system-ui\" font-size=\"16\" fill=\"#20242b\" text-anchor=\"middle\"><text x=\"658\" y=\"224\">Initialize hosted page</text><text x=\"658\" y=\"278\">Session ID (uID)</text><text x=\"328\" y=\"326\">requires_action + redirectUrl</text><text x=\"658\" y=\"398\">Open redirectUrl</text><text x=\"658\" y=\"419\">Enter card details at Chase</text><text x=\"658\" y=\"474\">Browser return to API</text><text x=\"658\" y=\"540\">Query transaction (serviceUrl)</text><text x=\"658\" y=\"596\">Verified transaction result</text><text x=\"328\" y=\"718\" fill=\"#0367e0\" font-weight=\"600\">Successful completion</text></g><text x=\"556\" y=\"663\" font-family=\"system-ui\" font-size=\"15\" fill=\"#20242b\">API: check approval + configured fraud</text><text x=\"556\" y=\"688\" font-family=\"monospace\" font-size=\"14\" fill=\"#20242b\">Set payment_completed</text><g font-family=\"system-ui\" font-size=\"14\" fill=\"#536174\"><text x=\"30\" y=\"838\">Solid arrows: requests or browser actions. Dashed arrows: responses or redirects.</text><text x=\"30\" y=\"866\">Verify the stored order state; a redirect alone is not proof of completion.</text></g>",
+    "showHeading": false,
+    "showFooter": false
+  },
+  "images": {
+    "light": {
+      "path": "docs/diagrams/chase-hosted-payment-flow-light-f762511d095b9dc8270a565bff4d965cb9fea6819fda947ea9a208fb20ac22ea.jpg",
+      "sha256": "f762511d095b9dc8270a565bff4d965cb9fea6819fda947ea9a208fb20ac22ea",
+      "height": 1800,
+      "width": 1920
+    },
+    "dark": {
+      "path": "docs/diagrams/chase-hosted-payment-flow-dark-a4e2a9719ee54e467f38abf50271d941888f5774c594bb92de60d071a7872249.jpg",
+      "sha256": "a4e2a9719ee54e467f38abf50271d941888f5774c594bb92de60d071a7872249",
+      "height": 1800,
+      "width": 1920
+    }
+  }
+}
