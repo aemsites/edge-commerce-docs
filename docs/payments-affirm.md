@@ -14,9 +14,9 @@ managed: true
 sourceFormat: markdown
 sources:
   helix-commerce-api:
-    version: "v2.52.2"
-    lastReviewedCommit: "f8030ce"
-    lastContentCommit: "05b753f"
+    version: "v2.91.4"
+    lastReviewedCommit: "4ebe8e1"
+    lastContentCommit: "4ebe8e1"
 ---
 
 # Affirm payments
@@ -71,12 +71,7 @@ For Canadian operation, write a full Affirm-Canada configuration to a country-sc
 
 > The `enabled` field is reserved for future use. Configuring it does not currently change provider behavior.
 
-## Next steps
-
-- [Payments overview](/checkout/payments/overview): The payment flow
-- [Order lifecycle](/orders/lifecycle): Order states and payment callbacks
-- [Secrets store](/checkout/secrets): Writing and resolving credentials
-- [API reference](/api-reference): Complete API endpoint reference
+## Checkout flow
 
 | Diagram |
 | --- |
@@ -84,3 +79,10 @@ For Canadian operation, write a full Affirm-Canada configuration to a country-sc
 | ![Successful redirect-mode Affirm checkout for an existing pending order within configured total limits. Storefront client posts order payment initiation with provider affirm, paymentMethod bnpl and an idempotency key. Edge Commerce API builds the checkout object with server-computed amounts in integer cents, without calling Affirm at initiation. It returns HTTP 200 with requires action, SDK checkout action, checkout object and Affirm script URL; the order enters payment processing. Storefront loads the script, calls affirm.checkout with the returned object, then opens checkout. The shopper completes financing at Affirm. The browser follows the configured confirmation URL to the API return callback with session ID and checkout token. The API authorizes the transaction at Affirm and receives a transaction ID, authorized status and amount. It verifies the authorized amount against the expected total. When the payment action is auth capture, it also captures the transaction and requires a successful capture response. With authorize mode, that capture step is skipped. The API records payment completed in either mode and redirects the browser to the configured success URL with order ID. Payment completed does not mean funds have been captured in authorize mode. Modal callbacks, cancellation and failure paths are not shown.](/docs/diagrams/affirm-checkout-sequence-dark-63242a367bba66e45b09075ecd3e146c67035a6b062d4e39efa4f5241b983eb5.jpg) |
 
 Successful redirect-mode checkout. Initialization returns SDK checkout data, not a hosted-page redirect URL. The optional capture occurs only with the auth capture payment action; authorize mode also records payment completion but leaves the authorization uncaptured. Modal callbacks and failure paths are not shown.
+
+## Next steps
+
+- [Payments overview](/checkout/payments/overview): The payment flow
+- [Order lifecycle](/orders/lifecycle): Order states and payment callbacks
+- [Secrets store](/checkout/secrets): Writing and resolving credentials
+- [API reference](/api-reference): Complete API endpoint reference
