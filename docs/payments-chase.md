@@ -54,7 +54,7 @@ A successful write returns `204 No Content`. If it fails, check the [secrets sto
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `hostedSecureId` | string | Merchant Hosted Pay Page identifier. Sent on every call to Chase |
+| `hostedSecureId` | string | Merchant Hosted Pay Page identifier. Sent on HPP initialization and transaction-query calls |
 | `hostedSecureApiToken` | string | API token that authenticates calls to Chase. Treat as a secret |
 | `initUrl` | string (HTTPS) | Hosted Pay Page Init URL that creates a payment session |
 | `redirectUrl` | string (HTTPS) | Hosted Pay Page the customer is redirected to for card entry |
