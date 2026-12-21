@@ -48,6 +48,34 @@ curl -i -X PUT "https://api.adobecommerce.live/{org}/sites/{site}/secrets/paymen
 
 A successful write returns `204 No Content`. If it fails, check the [secrets store response codes](/checkout/secrets#response-codes) before testing payment. Apple Pay additionally needs the [wallet credentials](#apple-pay-wallet-through-chase) below in this same secret.
 
+## Schema
+
+### Required fields
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `hostedSecureId` | string | Merchant Hosted Pay Page identifier. Sent on every call to Chase |
+| `hostedSecureApiToken` | string | API token that authenticates calls to Chase. Treat as a secret |
+| `initUrl` | string (HTTPS) | Hosted Pay Page Init URL that creates a payment session |
+| `redirectUrl` | string (HTTPS) | Hosted Pay Page the customer is redirected to for card entry |
+| `serviceUrl` | string (HTTPS) | Hosted Pay Page Service URL that queries and verifies a completed transaction |
+| `successUrl` | string (HTTPS) | Storefront URL to return to after a successful payment. The order ID is appended as a query parameter |
+| `cancelUrl` | string (HTTPS) | Storefront URL to return to after a failed or cancelled payment. The order ID is appended as a query parameter; buyer cancellations may also include `reason=customer_cancelled` |
+
+### Optional fields
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `creditCardTypes` | string[] | Card brands accepted on the hosted page. One or more of `Visa`, `MasterCard`, `American Express`, `Discover`, `JCB`, `Diners Club` |
+| `transType` | string | When funds are captured: `auth_capture` (authorize and capture immediately, default), `auth_only` (authorize only, capture later), or `store_authorize` (authorize and store credentials for installments) |
+| `maxUserRetries` | number | How many times the customer can retry card entry on the hosted page (0–10) before Chase redirects to the cancel URL |
+| `templateUrl` | string (HTTPS) | URL of a merchant-hosted template used to brand the Chase hosted page |
+| `safetechMerchantId` | string | Enables Chase SafeTech fraud screening. When set, Chase runs fraud rules and can decline a transaction before approval. Omit to disable |
+| `callbackReturnUrl` | string (HTTPS) | Overrides the default API callback URL for successful payment returns. Must be a valid HTTPS URL. The signed `sessionId` is added as a query parameter. Set this to a storefront URL that proxies the API's Chase return route when the browser should remain on the storefront origin |
+| `callbackCancelUrl` | string (HTTPS) | Overrides the default API callback URL for cancelled or failed payment returns. Must be a valid HTTPS URL. The signed `sessionId` is added as a query parameter. Set this to a storefront URL that proxies the API's Chase cancel route when the browser should remain on the storefront origin |
+
+Orbital credentials are used by the wallet flow and transaction reversals; they are not merely reserved fields. See the wallet configuration below. The `enabled`, `title`, and `language` fields remain reserved and are not used to select or enable these flows.
+
 ## Hosted Pay Page (HPP)
 
 Chase Payment Solutions is integrated through the Orbital Hosted Pay Page (HPP): the customer is redirected to a Chase-hosted page to enter their card details, so card data never touches the storefront or the API. After payment, Chase returns the customer to the API, which verifies the transaction directly with Chase before confirming the order.
@@ -96,34 +124,6 @@ If the test fails:
 - HTTP `422`: inspect the error details for an order that is not `pending`, missing provider configuration, or an exceeded attempt limit. Check the order's [country or locale configuration](/checkout/secrets#country-and-locale-scoping). Changing the key does not make a non-pending order payable.
 - HTTP `502` or retryable HTTP `503`: inspect the error and retry initiation with the same key rather than starting another attempt with a new key.
 - Browser cancellation, a declined payment, or failed verification: inspect the saved order state and [payment result handling guidance](/orders/lifecycle#payment-result-handling). If the order is `payment_cancelled`, restart checkout instead of initiating another payment on that order.
-
-## Schema
-
-### Required fields
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `hostedSecureId` | string | Merchant Hosted Pay Page identifier. Sent on every call to Chase |
-| `hostedSecureApiToken` | string | API token that authenticates calls to Chase. Treat as a secret |
-| `initUrl` | string (HTTPS) | Hosted Pay Page Init URL that creates a payment session |
-| `redirectUrl` | string (HTTPS) | Hosted Pay Page the customer is redirected to for card entry |
-| `serviceUrl` | string (HTTPS) | Hosted Pay Page Service URL that queries and verifies a completed transaction |
-| `successUrl` | string (HTTPS) | Storefront URL to return to after a successful payment. The order ID is appended as a query parameter |
-| `cancelUrl` | string (HTTPS) | Storefront URL to return to after a failed or cancelled payment. The order ID is appended as a query parameter; buyer cancellations may also include `reason=customer_cancelled` |
-
-### Optional fields
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `creditCardTypes` | string[] | Card brands accepted on the hosted page. One or more of `Visa`, `MasterCard`, `American Express`, `Discover`, `JCB`, `Diners Club` |
-| `transType` | string | When funds are captured: `auth_capture` (authorize and capture immediately, default), `auth_only` (authorize only, capture later), or `store_authorize` (authorize and store credentials for installments) |
-| `maxUserRetries` | number | How many times the customer can retry card entry on the hosted page (0–10) before Chase redirects to the cancel URL |
-| `templateUrl` | string (HTTPS) | URL of a merchant-hosted template used to brand the Chase hosted page |
-| `safetechMerchantId` | string | Enables Chase SafeTech fraud screening. When set, Chase runs fraud rules and can decline a transaction before approval. Omit to disable |
-| `callbackReturnUrl` | string (HTTPS) | Overrides the default API callback URL for successful payment returns. Must be a valid HTTPS URL. The signed `sessionId` is added as a query parameter. Set this to a storefront URL that proxies the API's Chase return route when the browser should remain on the storefront origin |
-| `callbackCancelUrl` | string (HTTPS) | Overrides the default API callback URL for cancelled or failed payment returns. Must be a valid HTTPS URL. The signed `sessionId` is added as a query parameter. Set this to a storefront URL that proxies the API's Chase cancel route when the browser should remain on the storefront origin |
-
-Orbital credentials are used by the wallet flow and transaction reversals; they are not merely reserved fields. See the wallet configuration below. The `enabled`, `title`, and `language` fields remain reserved and are not used to select or enable these flows.
 
 ## Apple Pay wallet through Chase
 
