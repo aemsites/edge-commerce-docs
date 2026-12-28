@@ -129,7 +129,7 @@ Example response:
 }
 ```
 
-If no matching tax row or provider result is available, `tax` can be `null`.
+If no matching tax row is available, `tax` can be `null`.
 
 ## Shipping estimate
 
@@ -352,7 +352,7 @@ See [Promotions](/promotions) and [Coupons](/coupons) for rule configuration and
 
 ## Relationship to tax providers
 
-Tax estimate and order estimate use the configured tax provider chain. When [Avalara](/checkout/tax/avalara) is configured, estimates can use Avalara for tax calculation. Conditional tax rules can select provider-backed or rate-based tax using the order estimate's `paymentMethod`, `checkoutFlow`, and `entryPoint`. If the configured provider is unavailable or not configured for the request, the API can fall back to rate-based tax configuration when available.
+Tax estimates read configured country/state tax rates directly. Order estimates use the configured tax provider chain and can use [Avalara](/checkout/tax/avalara) when configured. Conditional tax rules can select provider-backed or rate-based tax using the order estimate's `paymentMethod`, `checkoutFlow`, and `entryPoint`. If the configured provider is unavailable or not configured for the request, the API can fall back to rate-based tax configuration when available.
 
 `/orders/preview` performs the final selected-method tax calculation for order creation.
 
