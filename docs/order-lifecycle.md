@@ -117,8 +117,7 @@ Let the shopper select one of the returned rate IDs. Here, `SAVE10` is an eligib
     {
       "id": "standard-us",
       "label": "Standard shipping",
-      "rate": "8.95",
-      "currency": "USD"
+      "rate": "8.95"
     }
   ],
   "discounts": [
@@ -179,8 +178,7 @@ The server calculates discounts and tax. This excerpt shows a $99.99 merchandise
   "shippingMethod": {
     "id": "standard-us",
     "label": "Standard shipping",
-    "rate": "8.95",
-    "currency": "USD"
+    "rate": "8.95"
   },
   "discounts": [
     { "id": "coupon:SAVE10", "name": "Save 10", "type": "fixed", "amount": 10 }
