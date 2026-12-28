@@ -13,9 +13,9 @@ managed: true
 sourceFormat: markdown
 sources:
   helix-commerce-api:
-    version: "v2.52.2"
-    lastReviewedCommit: "f8030ce"
-    lastContentCommit: "6eb5029"
+    version: "v2.91.7"
+    lastReviewedCommit: "806c5e0"
+    lastContentCommit: "806c5e0"
 ---
 
 # Estimates and cart totals
@@ -365,12 +365,15 @@ Preview differs from estimates because it:
 - Requires `shippingMethod.id`.
 - Validates item prices against product data.
 - Validates item country availability.
+- Checks every item's currency against its catalog currency and requires all items to use one currency, including free ($0) items. This check applies even when `experimentalFlags.disablePriceConsistency` disables price-consistency rejection.
 - Computes the committed tax, shipping, and discount result.
 - Returns an [`estimateToken`](/orders/lifecycle#estimate-tokens).
 
-Preview accepts an item's authoritative stored catalog price or its active catalog-promotion price. If validation fails, the consistency response includes the effective price the client should use in `details.actualPrice`. For a bundle parent accepted at a promotional price, preview apportions that price across `bundleItems` in proportion to their stored prices so component prices sum to the parent price.
+Preview accepts an item's authoritative stored catalog price or its active catalog-promotion price. For a `details.field: "price"` failure, the consistency response includes the effective price the client should use in `details.actualPrice`. For a bundle parent accepted at a promotional price, preview apportions that price across `bundleItems` in proportion to their stored prices so component prices sum to the parent price.
 
-Rejected previews use structured 400 responses. Common codes include `ADOBE_COMMERCE_VALIDATION_FAILED` with field-level `errors`, `ADOBE_COMMERCE_REFERENCED_NOT_FOUND` with the missing `path` or `sku`, and `ADOBE_COMMERCE_CONSISTENCY_MISMATCH` with a `details.field` such as `price`, `bundle_price`, or `bundle_variant`.
+Rejected previews use structured 400 responses. Common codes include `ADOBE_COMMERCE_VALIDATION_FAILED` with field-level `errors`, `ADOBE_COMMERCE_REFERENCED_NOT_FOUND` with the missing `path` or `sku`, and `ADOBE_COMMERCE_CONSISTENCY_MISMATCH` with a `details.field` such as `price`, `currency`, `bundle_price`, or `bundle_variant`.
+
+For currency validation, omitted `price.currency` defaults to `USD`; comparisons are case-insensitive. A variant without a catalog currency inherits its parent product's currency. Items with no catalog currency are still checked against the other items. A `currency` mismatch includes `sku`, `submittedCurrency`, and `actualCurrency` in `details`, with both currencies uppercase. `actualCurrency` is the catalog currency, or the first item's currency when items differ. For paid items, a currency mismatch can instead be reported as `price`. Correct the item currencies and retry preview. Order creation repeats currency validation with or without an estimate token.
 
 Preview responses also include server-calculated discount allocations on `lineItems`. The signed `estimateToken` carries these allocations as sparse `lineItemDiscounts` data so order creation can persist the verified values rather than relying on client-supplied line discounts. For bundle products, each parent discount is distributed proportionally across the bundle components using their effective extended prices.
 
