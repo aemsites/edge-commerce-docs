@@ -286,7 +286,7 @@ Example response:
 
 ```json
 {
-  "subtotal": "89.99",
+  "subtotal": "99.99",
   "discountTotal": "10.00",
   "discounts": [
     {
@@ -304,14 +304,14 @@ Example response:
       "label": "Standard shipping",
       "rate": "8.95",
       "taxAmount": "6.52",
-      "total": "95.46"
+      "total": "105.46"
     },
     {
       "id": "express-us",
       "label": "Express shipping",
       "rate": "19.95",
       "taxAmount": "6.52",
-      "total": "106.46"
+      "total": "116.46"
     }
   ]
 }
