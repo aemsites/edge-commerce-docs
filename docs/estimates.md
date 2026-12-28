@@ -101,7 +101,7 @@ The `order` estimate also accepts checkout context used by tax configuration:
 
 Pass the same checkout context to order preview and order creation. The values can affect configured [Avalara tax rules](/checkout/tax/avalara#conditional-tax-rules) and are bound into the estimate token returned by preview.
 
-When multiple coupon codes are submitted, the API validates each code, selects the lowest-price applicable combination within the site's configured `coupons.maxApplicableCoupons` limit, and applies the combination only when the coupon stacking rules allow it. The request accepts no more than five codes. Price and order estimate responses include `couponStatus` for each submitted code, with `applied`, `rejected_invalid`, `rejected_not_combinable`, or `rejected_not_combinable_with_promotion` status. A coupon with source `auto` is not preferred over competing manual coupons; it only identifies a storefront automatic flow. Coupon status is not returned by the shipping estimate.
+When multiple coupon codes are submitted, the API validates each code and makes a best-effort selection within the site's configured `coupons.maxApplicableCoupons` limit and coupon stacking rules. Selection does not guarantee the lowest price across overlapping promotions. The request accepts no more than five codes. Price and order estimate responses include `couponStatus` for each submitted code, with `applied`, `rejected_invalid`, `rejected_not_combinable`, or `rejected_not_combinable_with_promotion` status. A coupon with source `auto` is not preferred over competing manual coupons; it only identifies a storefront automatic flow. Coupon status is not returned by the shipping estimate.
 
 ## Tax estimate
 
