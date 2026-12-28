@@ -13,9 +13,9 @@ managed: true
 sourceFormat: markdown
 sources:
   helix-commerce-api:
-    version: "v2.91.4"
-    lastReviewedCommit: "4ebe8e1"
-    lastContentCommit: "4ebe8e1"
+    version: "v2.91.7"
+    lastReviewedCommit: "806c5e0"
+    lastContentCommit: "806c5e0"
 ---
 
 # Order lifecycle
@@ -314,6 +314,7 @@ Preview:
 
 - Validates the request and requires an available `shippingMethod.id`.
 - Checks item prices against product data, unless price-consistency rejection is disabled in site configuration, and validates country availability.
+- Checks every item's currency against its catalog currency and requires all items to share one currency, including free ($0) items. Disabling price-consistency rejection does not disable currency validation.
 - Evaluates catalog promotions, coupons, automatic cart rules, and selected shipping before calculating tax on discount-reduced merchandise values.
 - Evaluates conditional catalog promotions against paid lines and checks requested free items against the resulting grants.
 - Accepts a coupon string or an array. Multiple-code selection respects the site's applicable-coupon limit and stacking rules, without priority based on coupon source. Selection is best-effort, not a guarantee of the lowest total.
@@ -337,6 +338,7 @@ At creation, the API:
 
 - Validates the order schema.
 - Checks current item prices and countries when no estimate token is supplied; with a token, it uses the pricing validated during preview.
+- Checks every item's currency against the catalog and requires a single currency across items, including free ($0) items, with or without an estimate token.
 - Verifies a supplied token's signature, expiry, organization, site, and selected request inputs.
 - With a token, checks free-item quantities against its approved grants and rejects unauthorized free items.
 - Creates or associates the customer profile as needed.
@@ -351,6 +353,10 @@ The response is `{ "order": { ... } }`. `customerType` and `customerCreated` are
 ### Price and bundle validation
 
 Preview accepts the stored product price or a matching active catalog-promotion price, subject to the site's price-consistency configuration. Without a token, creation checks submitted item prices against current product or active promotion data. With a valid token, it retains the previewed pricing even if a catalog promotion starts or ends between the two calls.
+
+For currency validation, an item's `price.currency` defaults to `USD` when omitted and is compared case-insensitively. A variant without a catalog currency inherits its parent product's currency. When neither has a currency, the item is still checked against the other items' currencies.
+
+A currency mismatch returns HTTP 400 with `ADOBE_COMMERCE_CONSISTENCY_MISMATCH`. When `details.field` is `currency`, details include `sku`, `submittedCurrency`, and `actualCurrency`; both currencies are uppercase. `actualCurrency` is the catalog currency, or the first item's currency for a mismatch between items. A paid item's currency mismatch can instead be reported as `price` during preview or creation without a token. Correct the item currencies and preview again before retrying creation.
 
 When a token is supplied, creation also compares bundle composition with the previewed snapshot, including resolved components, component prices, and tax classifications. A change causes a consistency error instead of silently changing the bundle under the old totals.
 
@@ -371,7 +377,7 @@ The token protects the handoff, not every checkout field. Creation verifies the 
 | Payment method and checkout context | Checks `paymentMethod`, `checkoutFlow`, and `entryPoint` |
 | Selected cart and location inputs | Checks ordered item inputs, coupon codes, shipping country, state, and postal prefix |
 
-Item checks include SKU, product path, quantity, final and regular price, and selected options. The token does not check every customer or address field. Preserve the reviewed details and re-preview whenever a change could affect coupon eligibility or tax. Token acceptance alone does not establish that those details were re-evaluated. Preserve `couponSource` as checkout guidance, not because it is token-bound.
+Item checks include SKU, product path, quantity, final and regular price, and selected options. Currency is not token-bound; creation validates it separately against the catalog and the other items on every order. The token does not check every customer or address field. Preserve the reviewed details and re-preview whenever a change could affect coupon eligibility or tax. Token acceptance alone does not establish that those details were re-evaluated. Preserve `couponSource` as checkout guidance, not because it is token-bound.
 
 For bundles, creation compares resolved components, component prices, and tax classifications with the previewed composition. A catalog change to those values requires a new preview.
 
@@ -473,7 +479,7 @@ For automation that sends transactional emails directly, use a service token wit
 The storefront drives checkout, but it does not control signed estimates or the payable amount:
 
 - Guest preview and creation can be reCAPTCHA-gated when enabled; guest payment initiation is supported.
-- Preview validates item prices subject to site configuration and checks country availability. Creation verifies a supplied token, or checks current prices and countries without one.
+- Preview validates item prices subject to site configuration and checks country availability. Creation verifies a supplied token, or checks current prices and countries without one. Both validate every item's currency, including free items, independently of the price-consistency setting and estimate token.
 - Catalog-promotion prices are resolved from server-side product data. Token-backed orders retain the previewed pricing rather than re-evaluating the current promotion window.
 - Tokens bind the organization, site, selected request inputs, bundle composition, and approved free-item grants. Changed bundle components, component prices, or tax classifications require a new preview.
 - Customer-scoped authenticated creation rejects a different customer email with `ADOBE_COMMERCE_CUSTOMER_EMAIL_MISMATCH`.
