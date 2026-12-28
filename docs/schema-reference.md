@@ -21,9 +21,9 @@ sources:
     lastReviewedCommit: "b8acff4"
     lastContentCommit: "b8acff4"
   helix-product-pipeline:
-    version: "v2.9.1"
-    lastReviewedCommit: "893adf9"
-    lastContentCommit: "893adf9"
+    version: "v2.16.5"
+    lastReviewedCommit: "bcca4e0"
+    lastContentCommit: "bcca4e0"
   helix-product-indexer:
     version: "v2.0.1"
     lastReviewedCommit: "7f3fc84"
@@ -33,8 +33,8 @@ sources:
     lastReviewedCommit: "b745180"
     lastContentCommit: "b745180"
   helix-product-shared:
-    version: "v1.7.0"
-    lastReviewedCommit: "afa6c86"
+    version: "v1.22.4"
+    lastReviewedCommit: "8f36162"
     lastContentCommit: "afa6c86"
   helix-product-image-collector:
     version: "v2.0.1"
@@ -117,7 +117,7 @@ This gives you control over exact URLs when needed, such as for products with cu
 
 #### HTML support
 
-The `description` field supports full HTML for rich product descriptions. Variant `description` fields also support full HTML for variant-specific descriptions.
+The `description` field supports full HTML for rich product descriptions. Variant `description` fields can be stored, but the HTML renderer does not display them.
 
 #### Metadata rendering
 
