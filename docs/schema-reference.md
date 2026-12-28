@@ -260,7 +260,7 @@ Price information for products or variants.
 
 <!-- GENERATED: ProductBusPrice:end -->
 
-**Note:** `final` and `currency` are required fields. All prices are strings to ensure consistency for renderers and clients.
+**Note:** `final` and `currency` are optional fields. All prices are strings to ensure consistency for renderers and clients.
 
 ### ProductBusWeight
 
