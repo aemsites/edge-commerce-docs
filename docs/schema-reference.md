@@ -622,7 +622,7 @@ The estimate response includes one status for each submitted coupon code. Array 
 | Field | Type | Description |
 |---|---|---|
 | `code` | string | Submitted coupon code. |
-| `status` | `applied` \| `rejected_invalid` \| `rejected_not_combinable` | Whether the code was applied, invalid, or excluded by coupon combination rules. |
+| `status` | `applied` \| `rejected_invalid` \| `rejected_not_combinable` \| `rejected_not_combinable_with_promotion` | Whether the code was applied, invalid, excluded by coupon combination rules, or blocked by catalog promotions without savings on another eligible price. |
 
 ## Errors
 
