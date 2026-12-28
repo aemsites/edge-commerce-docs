@@ -35,7 +35,7 @@ sources:
   helix-product-shared:
     version: "v1.22.4"
     lastReviewedCommit: "8f36162"
-    lastContentCommit: "afa6c86"
+    lastContentCommit: "8f36162"
   helix-product-image-collector:
     version: "v2.0.1"
     lastReviewedCommit: "853fc30"
@@ -318,7 +318,7 @@ Media asset (image or video) associated with a product.
 
 When you provide external image URLs, they are fetched and stored in the media bus. Images are deduplicated using SHA-1 hashing and transformed to relative paths after processing. Processing is asynchronous for [bulk operations exceeding thresholds](/limits).
 
-The `filename` field controls the human-readable segment of the rendered media URL. When provided, the rendered URL becomes `./media_{hash}/{filename}.{ext}` (e.g., `./media_abc123.../blender-pro-front.jpg`). When omitted, the URL is `./media_{hash}.{ext}`. The filename must contain only letters, digits, hyphens, and underscores — no dots, slashes, or spaces. Invalid filenames are silently ignored and the URL is left without a filename segment.
+The `filename` field controls the human-readable segment of the rendered media URL. When provided, the rendered URL becomes `./media_{hash}/{filename}.{ext}` (e.g., `./media_abc123.../blender-pro-front.jpg`). When omitted, the URL is `./media_{hash}.{ext}`. The filename must contain only letters, digits, hyphens, and underscores — no dots, slashes, or spaces. Product writes reject invalid filenames with a validation error. Only the media URL rendering helper silently ignores unsafe filenames and leaves the URL without a filename segment.
 
 ### ProductBusOption
 
