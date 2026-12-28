@@ -13,9 +13,9 @@ managed: true
 sourceFormat: markdown
 sources:
   helix-commerce-api:
-    version: "v2.53.0"
-    lastReviewedCommit: "f8030ce"
-    lastContentCommit: "c564649"
+    version: "v2.91.8"
+    lastReviewedCommit: "4a9b4fb"
+    lastContentCommit: "4a9b4fb"
   helix-mixer:
     version: "v1.6.1"
     lastReviewedCommit: "b8acff4"
@@ -441,7 +441,7 @@ For how `estimateToken` fits into preview and order creation, see [Estimate toke
 
 ### Order
 
-The full order request body used when placing an order.
+The full order request body used when placing an order. `POST /orders` requires a non-empty `estimateToken` returned by `POST /orders/preview` for every caller and every order, including $0 orders. The shared schema below leaves the field optional because preview uses the same properties; it is required for creation. A missing or empty token returns HTTP 400 with `ADOBE_COMMERCE_VALIDATION_FAILED` and an `errors` entry with `path: "$.estimateToken"` and `message: "required"`; no order is created.
 
 <!-- GENERATED: Order:start -->
 <!-- Generated from helix-commerce-api schemas (npm run docs:schema). Do not edit by hand. -->
