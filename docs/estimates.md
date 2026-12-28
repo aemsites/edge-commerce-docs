@@ -34,7 +34,7 @@ POST /{org}/sites/{site}/estimate/{estimateType}
 
 Price, shipping, and order estimates accept the optional `simulateDate` query parameter on enabled non-production sites. Pass an ISO 8601 date or date-time value. Values without a timezone are interpreted as UTC, and timezone offsets are normalized to UTC. The simulated time determines which catalog promotion windows are active; promotion start and end times are inclusive. Tax estimates ignore this parameter.
 
-When `simulateDate` is used, the response includes the normalized simulation time in the `simulatedAt` response field when available and in the `x-simulated-at` response header. The header is exposed to browser clients. For example:
+When `simulateDate` is used, the response includes the normalized simulation time in the `simulatedAt` JSON response field when available. Estimate responses do not set the `x-simulated-at` header. For example:
 
 ```bash
 curl -X POST \
