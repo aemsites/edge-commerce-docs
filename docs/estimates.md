@@ -219,7 +219,7 @@ Example response:
 
 ```json
 {
-  "subtotal": 89.99,
+  "subtotal": 99.99,
   "discounts": [
     {
       "id": "coupon:SAVE10",
@@ -247,7 +247,7 @@ Example response:
 
 `price` applies catalog promotions first, validates coupons, applies coupon stacking rules, and then applies automatic cart rules. Coupon pricing depends on the coupon type: by default, the API compares the existing sale price with the coupon-adjusted regular price and keeps the lower value. Coupon types with `applyToSalePrice: true` calculate their discount from the post-promotion price instead. Product-list coupons compare each configured absolute price with the current line-item price.
 
-Catalog-promotion savings are already reflected in `subtotal`. The `orderDiscountTotal` contains only allocated coupon and automatic cart-rule discounts; do not subtract catalog-promotion discounts from `subtotal` again. Conditional promotions can grant free items when paid lines in their configured scope meet the promotion's conditions.
+Catalog-promotion savings are already reflected in `subtotal`. Subtract `orderDiscountTotal` separately from `subtotal` for allocated coupon and automatic cart-rule discounts; do not subtract catalog-promotion discounts again. Conditional promotions can grant free items when paid lines in their configured scope meet the promotion's conditions.
 
 ## Order estimate
 
