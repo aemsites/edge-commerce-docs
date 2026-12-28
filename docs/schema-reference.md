@@ -433,7 +433,7 @@ Product condition using schema.org vocabulary. These values are rendered in the 
 
 Request body schemas for the order and checkout endpoints — what a client sends when previewing or placing an order. These are distinct from the stored order shape returned in responses.
 
-Coupon inputs may contain one code or an array of up to five codes. When multiple codes are submitted, the service selects the best valid combination within the configured limit and reports each submitted code's outcome in `couponStatus` for price and order estimates. `couponSource` may be a single value or an array aligned with the submitted codes; the `auto` source pins that coupon during combination selection.
+Coupon inputs may contain one code or an array of up to five codes. When multiple codes are submitted, the service selects the best valid combination within the configured limit and reports each submitted code's outcome in `couponStatus` for price and order estimates. `couponSource` may be a single value or an array aligned with the submitted codes; combination selection gives no preference to any source, including `auto`.
 
 Coupon configuration controls the number of coupons that can be applied and the maximum discount from coupons on an individual line. `maxApplicableCoupons` sets the combination limit. `maxLineDiscount` contains a `discountType` and `discountValue`; for percentage discounts, `discountValue` is the maximum percentage of a line's pre-coupon subtotal that coupon discounts may consume. Automatic pricing rules and catalog-sale markdowns are not subject to this coupon-specific line limit.
 
