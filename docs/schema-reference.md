@@ -121,7 +121,7 @@ The `description` field supports full HTML for rich product descriptions. Varian
 
 #### Metadata rendering
 
-The `metadata` object allows you to add custom meta tags to the product page HTML. Each key-value pair in the metadata object is rendered as a `<meta>` tag in the page `<head>`.
+The `metadata` object allows you to add custom meta tags to the product page HTML. Most key-value pairs are rendered as `<meta>` tags in the page `<head>`, updating an existing tag with the same name when present. Title and description keys determine the corresponding page and social metadata rather than creating duplicate tags; `hreflang-` keys with a locale suffix and a non-empty value create alternate-language `<link>` elements.
 
 ```json
 {
