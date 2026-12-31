@@ -321,7 +321,7 @@ Only boolean values are accepted. Experimental flags should be used only when di
 
 ## Validation rules
 
-The configuration schema rejects unknown fields at every level. This means older flat keys such as `authEnabled`, `otpEmailSender`, or `transactionalEmails` are not accepted. Use the nested objects documented above.
+The configuration schema rejects unknown fields at every level except within `experimentalFlags`, which accepts any flag name as long as its value is boolean. This means older flat keys such as `authEnabled`, `otpEmailSender`, or `transactionalEmails` are not accepted. Use the nested objects documented above.
 
 If a configuration update fails validation, the API returns `400` with field-level validation errors.
 
