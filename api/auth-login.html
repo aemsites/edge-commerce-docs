@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <title>Request an OTP login code — Helix Commerce API</title>
-    <meta name="description" content="Request an OTP login code">
+    <meta name="description" content="Generates a one-time code and emails it to the user. When the site has reCAPTCHA enabled, guests and signed-in shoppers must send a valid X-Recaptcha-Token. Superusers don't need one, and neither do admins and service tokens of this site; tokens issued for another site don't count. Requests whose Origin matches recaptcha.bypassOrigins or recaptcha.bypassDeliverySites in the site configuration aren't checked.">
     <meta name="template" content="docs"/>
     <meta name="labs" content="Commerce"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -30,6 +30,7 @@
         <p class="endpoint"><span class="http-method http-post">POST</span> <code class="http-path">/{org}/sites/{site}/auth/login</code></p>
         <p class="api-base-url"><span class="api-base-url-label">Base URL</span> <code>https://api.adobecommerce.live</code></p>
         <p class="api-base-url"><span class="api-base-url-label">Staging</span> <code>https://api-stage.adobecommerce.live</code></p>
+        <p>Generates a one-time code and emails it to the user. When the site has reCAPTCHA enabled, guests and signed-in shoppers must send a valid <code>X-Recaptcha-Token</code>. Superusers don't need one, and neither do admins and service tokens of this site; tokens issued for another site don't count. Requests whose <code>Origin</code> matches <code>recaptcha.bypassOrigins</code> or <code>recaptcha.bypassDeliverySites</code> in the site configuration aren't checked.</p>
         <h2>Path parameters</h2>
         <div class="table">
           <table>
@@ -43,7 +44,7 @@
           <table>
             <tr><td>Name</td><td>Type</td><td>Required</td><td>Description</td></tr>
             <tr><td><code>Content-Type</code></td><td><code>string</code></td><td>yes</td><td>Must be <code>application/json</code>.</td></tr>
-            <tr><td><code>X-Recaptcha-Token</code></td><td><code>string</code></td><td>no</td><td>reCAPTCHA Enterprise score-based token (OTP/email-abuse defense).</td></tr>
+            <tr><td><code>X-Recaptcha-Token</code></td><td><code>string</code></td><td>no</td><td>reCAPTCHA Enterprise token, minted for this operation. When the site has reCAPTCHA enabled, guests and signed-in shoppers must send a valid <code>X-Recaptcha-Token</code>. Superusers don't need one, and neither do admins and service tokens of this site; tokens issued for another site don't count. Requests whose <code>Origin</code> matches <code>recaptcha.bypassOrigins</code> or <code>recaptcha.bypassDeliverySites</code> in the site configuration aren't checked.</td></tr>
           </table>
         </div>
         <h2>Request body</h2>
@@ -81,6 +82,17 @@
           </table>
         </div>
         <h3><span class="status-badge status-4xx">401</span> Auth is not enabled for this org/site and the caller is not an existing admin.</h3>
+        <div class="table">
+          <table>
+            <tr><td>Field</td><td>Type</td><td>Required</td><td>Description</td></tr>
+            <tr><td><code>code</code></td><td><code>string</code></td><td>yes</td><td>Machine-readable error code (also sent as the <code>x-error-code</code> header).</td></tr>
+            <tr><td><code>message</code></td><td><code>string</code></td><td>yes</td><td>Human-readable error message (also sent as the <code>x-error</code> header).</td></tr>
+            <tr><td><code>resource</code></td><td><code>string</code></td><td>no</td><td>The resource type involved, when applicable.</td></tr>
+            <tr><td><code>retryable</code></td><td><code>boolean</code></td><td>no</td><td>Whether the caller may retry the request.</td></tr>
+            <tr><td><code>details</code></td><td><code>object</code></td><td>no</td><td>Optional structured detail.</td></tr>
+          </table>
+        </div>
+        <h3><span class="status-badge status-4xx">403</span> <code>ADOBE_COMMERCE_RECAPTCHA_FAILED</code>: the reCAPTCHA token is missing or was rejected. <code>details.reason</code> is <code>token_required</code> (none sent), <code>invalid</code> (for example expired or already used), <code>action_mismatch</code>, <code>low_score</code> or <code>hostname_mismatch</code>.</h3>
         <div class="table">
           <table>
             <tr><td>Field</td><td>Type</td><td>Required</td><td>Description</td></tr>
@@ -138,6 +150,16 @@
           <pre><code class="language-json">{
   "code": "ADOBE_COMMERCE_AUTH_NOT_ENABLED",
   "message": "auth is not enabled"
+}</code></pre>
+        </div>
+        <div class="code-sample">
+          <div class="code-sample-head"><span class="code-sample-title">Response · <span class="code-status status-4xx">403</span></span></div>
+          <pre><code class="language-json">{
+  "code": "ADOBE_COMMERCE_RECAPTCHA_FAILED",
+  "message": "recaptcha token required",
+  "details": {
+    "reason": "token_required"
+  }
 }</code></pre>
         </div>
         <div class="code-sample">

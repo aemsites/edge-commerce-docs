@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <title>Create an order — Helix Commerce API</title>
-    <meta name="description" content="Validates the order, verifies item prices/countries (or a signed estimateToken locking in tax/shipping/discounts), creates the customer if needed, and persists the order. The customer email is stored lowercase. The optional customerTimezone field stores the shopper browser timezone for customer-facing uses, such as formatting order confirmation email timestamps. reCAPTCHA-gated for unauthenticated callers. With an estimateToken, prices and coupons are not re-evaluated: the order keeps what preview locked in at one point in time, even when a catalog promotion starts or ends before the order is created (for example, a coupon applied before a promotion that blocks it started is kept, at the price it was applied to). Preview never applies a coupon on top of a promotional price whose promotion blocks it.">
+    <meta name="description" content="Validates the order and its estimateToken, creates the customer if needed, and persists the order. estimateToken is required for every caller (guest, signed-in shopper, admin or service token) and every order, including $0 orders: get it from POST /orders/preview for the same items, shipping address and shipping method. The token locks in the prices, tax, shipping and discounts preview calculated; they are stored on the order and used to compute the payment amount. Request without a token: 400 ADOBE_COMMERCE_VALIDATION_FAILED with an error at $.estimateToken, and nothing is created. The customer email is stored lowercase. The optional customerTimezone field stores the shopper browser timezone for customer-facing uses, such as formatting order confirmation email timestamps. When the site has reCAPTCHA enabled, guests and signed-in shoppers must send a valid X-Recaptcha-Token. Superusers don't need one, and neither do admins and service tokens of this site; tokens issued for another site don't count. Requests whose Origin matches recaptcha.bypassOrigins or recaptcha.bypassDeliverySites in the site configuration aren't checked. Prices and coupons are not re-evaluated: the order keeps what preview locked in at one point in time, even when a catalog promotion starts or ends before the order is created (for example, a coupon applied before a promotion that blocks it started is kept, at the price it was applied to). Preview never applies a coupon on top of a promotional price whose promotion blocks it.">
     <meta name="template" content="docs"/>
     <meta name="labs" content="Commerce"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -30,7 +30,7 @@
         <p class="endpoint"><span class="http-method http-post">POST</span> <code class="http-path">/{org}/sites/{site}/orders</code></p>
         <p class="api-base-url"><span class="api-base-url-label">Base URL</span> <code>https://api.adobecommerce.live</code></p>
         <p class="api-base-url"><span class="api-base-url-label">Staging</span> <code>https://api-stage.adobecommerce.live</code></p>
-        <p>Validates the order, verifies item prices/countries (or a signed estimateToken locking in tax/shipping/discounts), creates the customer if needed, and persists the order. The customer email is stored lowercase. The optional customerTimezone field stores the shopper browser timezone for customer-facing uses, such as formatting order confirmation email timestamps. reCAPTCHA-gated for unauthenticated callers. With an estimateToken, prices and coupons are not re-evaluated: the order keeps what preview locked in at one point in time, even when a catalog promotion starts or ends before the order is created (for example, a coupon applied before a promotion that blocks it started is kept, at the price it was applied to). Preview never applies a coupon on top of a promotional price whose promotion blocks it.</p>
+        <p>Validates the order and its <code>estimateToken</code>, creates the customer if needed, and persists the order. <code>estimateToken</code> is required for every caller (guest, signed-in shopper, admin or service token) and every order, including $0 orders: get it from <code>POST /orders/preview</code> for the same items, shipping address and shipping method. The token locks in the prices, tax, shipping and discounts preview calculated; they are stored on the order and used to compute the payment amount. Request without a token: <code>400 ADOBE_COMMERCE_VALIDATION_FAILED</code> with an error at <code>$.estimateToken</code>, and nothing is created. The customer email is stored lowercase. The optional customerTimezone field stores the shopper browser timezone for customer-facing uses, such as formatting order confirmation email timestamps. When the site has reCAPTCHA enabled, guests and signed-in shoppers must send a valid <code>X-Recaptcha-Token</code>. Superusers don't need one, and neither do admins and service tokens of this site; tokens issued for another site don't count. Requests whose <code>Origin</code> matches <code>recaptcha.bypassOrigins</code> or <code>recaptcha.bypassDeliverySites</code> in the site configuration aren't checked. Prices and coupons are not re-evaluated: the order keeps what preview locked in at one point in time, even when a catalog promotion starts or ends before the order is created (for example, a coupon applied before a promotion that blocks it started is kept, at the price it was applied to). Preview never applies a coupon on top of a promotional price whose promotion blocks it.</p>
         <p class="permissions">Required permissions: <code>orders:write</code></p>
         <h2>Path parameters</h2>
         <div class="table">
@@ -46,7 +46,7 @@
             <tr><td>Name</td><td>Type</td><td>Required</td><td>Description</td></tr>
             <tr><td><code>Authorization</code></td><td><code>string</code></td><td>no</td><td>Bearer token. <code>Bearer &lt;jwt&gt;</code>. Optional — guest checkout is supported.</td></tr>
             <tr><td><code>Content-Type</code></td><td><code>string</code></td><td>yes</td><td>Must be <code>application/json</code>.</td></tr>
-            <tr><td><code>X-Recaptcha-Token</code></td><td><code>string</code></td><td>no</td><td>reCAPTCHA Enterprise token; required for unauthenticated callers.</td></tr>
+            <tr><td><code>X-Recaptcha-Token</code></td><td><code>string</code></td><td>no</td><td>reCAPTCHA Enterprise token, minted for this operation. When the site has reCAPTCHA enabled, guests and signed-in shoppers must send a valid <code>X-Recaptcha-Token</code>. Superusers don't need one, and neither do admins and service tokens of this site; tokens issued for another site don't count. Requests whose <code>Origin</code> matches <code>recaptcha.bypassOrigins</code> or <code>recaptcha.bypassDeliverySites</code> in the site configuration aren't checked.</td></tr>
           </table>
         </div>
         <h2>Request body</h2>
@@ -60,7 +60,7 @@
             <tr><td><code>country</code></td><td><code>string</code></td><td>yes</td><td></td></tr>
             <tr><td><code>locale</code></td><td><code>string</code></td><td>yes</td><td></td></tr>
             <tr><td><code>shippingMethod</code></td><td><code>object</code></td><td>no</td><td></td></tr>
-            <tr><td><code>estimateToken</code></td><td><code>string</code></td><td>no</td><td></td></tr>
+            <tr><td><code>estimateToken</code></td><td><code>string</code></td><td>yes</td><td>Signed token returned by <code>POST /orders/preview</code> for this order.</td></tr>
             <tr><td><code>paymentMethod</code></td><td><code>string</code></td><td>no</td><td></td></tr>
             <tr><td><code>checkoutFlow</code></td><td><code>"standard" | "express"</code></td><td>no</td><td>Checkout flow type. <code>express</code> identifies wallet or shortcut checkout flows.</td></tr>
             <tr><td><code>entryPoint</code></td><td><code>"cart" | "checkout" | "pdp"</code></td><td>no</td><td>Page or experience where checkout started.</td></tr>
@@ -85,18 +85,18 @@
             <tr><td><code>order</code></td><td><code>object</code></td><td>yes</td><td></td></tr>
           </table>
         </div>
-        <h3><span class="status-badge status-4xx">400</span> The order was rejected, for example: it is invalid (<code>ADOBE_COMMERCE_VALIDATION_FAILED</code>, with per-field <code>errors</code>: schema validation failed, or the <code>estimateToken</code> is invalid or expired); it references a product path or SKU that does not exist (<code>ADOBE_COMMERCE_REFERENCED_NOT_FOUND</code>); or it is no longer consistent with server data (<code>ADOBE_COMMERCE_CONSISTENCY_MISMATCH</code>, with <code>details</code>). On <code>details.field</code> <code>estimateToken</code> or <code>bundleItems</code> (a bundle's components, their prices, or their tax classification changed since preview), re-run <code>POST /orders/preview</code> and retry with the new <code>estimateToken</code>.</h3>
+        <h3><span class="status-badge status-4xx">400</span> The order was rejected, for example: it is invalid (<code>ADOBE_COMMERCE_VALIDATION_FAILED</code>, with per-field <code>errors</code>: schema validation failed, or the <code>estimateToken</code> is missing, invalid or expired); it references a product path or SKU that does not exist (<code>ADOBE_COMMERCE_REFERENCED_NOT_FOUND</code>); or it is no longer consistent with server data (<code>ADOBE_COMMERCE_CONSISTENCY_MISMATCH</code>, with <code>details</code>). For <code>details.field</code> of <code>estimateToken</code>, estimate-relevant order data changed since preview or the token was issued for a different Organization or Site. For <code>bundleItems</code>, a bundle's components, their prices, or their tax classification changed since preview. In either case, re-run <code>POST /orders/preview</code> for the current Organization and Site and retry with the new <code>estimateToken</code>. For <code>currency</code>, an item's currency (<code>USD</code> when omitted) does not match its catalog currency, or the items do not all use the same currency.</h3>
         <div class="table">
           <table>
             <tr><td>Field</td><td>Type</td><td>Required</td><td>Description</td></tr>
             <tr><td><code>code</code></td><td><code>string</code></td><td>yes</td><td>Machine-readable error code (also sent as the <code>x-error-code</code> header). Common values include <code>ADOBE_COMMERCE_VALIDATION_FAILED</code>, <code>ADOBE_COMMERCE_CONSISTENCY_MISMATCH</code>, and <code>ADOBE_COMMERCE_REFERENCED_NOT_FOUND</code> (an item's product path or SKU does not exist); not an exhaustive list.</td></tr>
             <tr><td><code>message</code></td><td><code>string</code></td><td>yes</td><td>Human-readable error message.</td></tr>
             <tr><td><code>resource</code></td><td><code>string</code></td><td>no</td><td>The resource type involved, when applicable.</td></tr>
-            <tr><td><code>errors</code></td><td><code>object[]</code></td><td>no</td><td>Per-field validation failures (present on <code>ADOBE_COMMERCE_VALIDATION_FAILED</code>).</td></tr>
-            <tr><td><code>details</code></td><td><code>object</code></td><td>no</td><td>Optional structured detail; fields vary by error. For example, <code>ADOBE_COMMERCE_REFERENCED_NOT_FOUND</code> carries <code>path</code> or <code>sku</code>; <code>ADOBE_COMMERCE_CONSISTENCY_MISMATCH</code> carries <code>field</code>, e.g. <code>estimateToken</code> (the order changed since the token was issued) or <code>bundleItems</code> (a bundle's components, component prices, or tax classification changed since preview; <code>sku</code> is the bundle line) — re-run preview for both — or <code>price</code> / <code>bundle_price</code> / <code>bundle_variant</code> (an item price does not match the catalog or its active catalog promotion; for <code>price</code>, <code>actualPrice</code> is the effective final price the client should use, after any active catalog promotion is applied; a bundle's price does not match its components; or the selected options do not resolve to exactly one bundle variant).</td></tr>
+            <tr><td><code>errors</code></td><td><code>object[]</code></td><td>no</td><td>Per-field validation failures (present on <code>ADOBE_COMMERCE_VALIDATION_FAILED</code>), e.g. <code>{ path: '$.estimateToken', message: 'required' }</code> when the token is missing.</td></tr>
+            <tr><td><code>details</code></td><td><code>object</code></td><td>no</td><td>Optional structured detail; fields vary by error. For example, <code>ADOBE_COMMERCE_REFERENCED_NOT_FOUND</code> carries <code>path</code> or <code>sku</code>; <code>ADOBE_COMMERCE_CONSISTENCY_MISMATCH</code> carries <code>field</code>, e.g. <code>estimateToken</code> (estimate-relevant order data changed since preview or the token was issued for a different Organization or Site) or <code>bundleItems</code> (a bundle's components, component prices, or tax classification changed since preview; <code>sku</code> is the bundle line) — re-run preview for both — or <code>currency</code> (an item's <code>price.currency</code>, or <code>USD</code> when omitted, does not match its product's or variant's catalog currency, or the order's items do not all use the same currency; <code>submittedCurrency</code> and <code>actualCurrency</code> are uppercase; applies to every item, including free ($0) items), or <code>bundle_price</code> / <code>bundle_variant</code> (a bundle's price does not match its components, or the selected options do not resolve to exactly one bundle variant).</td></tr>
           </table>
         </div>
-        <h3><span class="status-badge status-4xx">403</span> Authenticated caller lacks orders:write, has an org/site mismatch, or email mismatch.</h3>
+        <h3><span class="status-badge status-4xx">403</span> <code>ADOBE_COMMERCE_RECAPTCHA_FAILED</code>: the reCAPTCHA token is missing or was rejected. <code>details.reason</code> is <code>token_required</code> (none sent), <code>invalid</code> (for example expired or already used), <code>action_mismatch</code>, <code>low_score</code> or <code>hostname_mismatch</code>. Otherwise: the authenticated caller lacks orders:write, or has an org/site mismatch or an email mismatch.</h3>
         <div class="table">
           <table>
             <tr><td>Field</td><td>Type</td><td>Required</td><td>Description</td></tr>
@@ -107,7 +107,7 @@
             <tr><td><code>details</code></td><td><code>object</code></td><td>no</td><td>Optional structured detail.</td></tr>
           </table>
         </div>
-        <h3><span class="status-badge status-4xx">422</span> An unauthorized free ($0) item was requested beyond the estimate token grant.</h3>
+        <h3><span class="status-badge status-4xx">422</span> The order breaks a business rule (<code>details.rule</code>): <code>unauthorized_free_item</code> (a free ($0) item was requested beyond the estimate token grant; only a promotion can grant a free item, so an item whose catalog price is $0 can't be ordered) or <code>item_country_restricted</code> (an item is not sold in the order <code>country</code>).</h3>
         <div class="table">
           <table>
             <tr><td>Field</td><td>Type</td><td>Required</td><td>Description</td></tr>
@@ -151,7 +151,11 @@
         "currency": "USD"
       }
     }
-  ]
+  ],
+  "shippingMethod": {
+    "id": "standard"
+  },
+  "estimateToken": "eyJhbGciOiJIUzI1NiJ9.example.signature"
 }</code></pre>
         </div>
         <div class="code-sample">
@@ -227,6 +231,9 @@
         ]
       }
     ],
+    "shippingMethod": {
+      "id": "standard"
+    },
     "id": "order-123",
     "state": "pending"
   }
@@ -240,6 +247,16 @@
   "details": {
     "field": "bundleItems",
     "sku": "BUNDLE-SKU"
+  }
+}</code></pre>
+        </div>
+        <div class="code-sample">
+          <div class="code-sample-head"><span class="code-sample-title">Response · <span class="code-status status-4xx">403</span></span></div>
+          <pre><code class="language-json">{
+  "code": "ADOBE_COMMERCE_RECAPTCHA_FAILED",
+  "message": "recaptcha token required",
+  "details": {
+    "reason": "token_required"
   }
 }</code></pre>
         </div>
