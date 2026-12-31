@@ -61,8 +61,8 @@ Each write request runs through a strict sequence before anything is stored:
 1. **Request body size**: requests that declare a body larger than 10 MiB are rejected with `413`.
 2. **Authentication**: the request must carry a valid admin token.
 3. **Permission**: the token must have the `secrets:write` permission.
-4. **Service-token block**: service tokens are rejected with `403`, even with the permission.
-5. **Org/site scope**: the token must be scoped to the same organization and site as the path.
+4. **Org/site scope**: the token must be scoped to the same organization and site as the path.
+5. **Service-token block**: service tokens are rejected with `403`, even with the permission.
 6. **Path validation**: the path must end with `.json`, must not contain `..`, and must match the secrets-path pattern.
 7. **Schema lookup**: the filename (without `.json`) must be a known provider schema; otherwise the request is rejected with `404`.
 8. **Payload validation**: the body is validated against the matching schema. Unknown fields are rejected, and every URL field must use HTTPS.
