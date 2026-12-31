@@ -13,9 +13,9 @@ managed: true
 sourceFormat: markdown
 sources:
   helix-commerce-api:
-    version: "v2.52.2"
-    lastReviewedCommit: "f8030ce"
-    lastContentCommit: "f8030ce"
+    version: "v2.91.11"
+    lastReviewedCommit: "21053bc"
+    lastContentCommit: "21053bc"
 ---
 
 # Secrets store
@@ -126,7 +126,7 @@ Each provider page documents that provider's full schema, every field, and any p
 
 ### reCAPTCHA
 
-The `recaptcha.json` secret provides the Google project and API key values used for reCAPTCHA verification on unauthenticated write endpoints, such as order creation, order preview, and login. Enforcement is enabled in [site configuration](/configuration/site#recaptcha-settings) with `recaptcha.enabled`. Unlike the providers above, the secret is configured site-wide and does not use country or locale scoping. See the [reCAPTCHA page](/checkout/recaptcha) for the full schema and protected endpoints.
+The `recaptcha.json` secret provides the Google project and API key values used for reCAPTCHA verification on protected write requests from guests and signed-in shoppers: order creation, order preview, and login. Enforcement is enabled in [site configuration](/configuration/site#recaptcha-settings) with `recaptcha.enabled`. Unlike the providers above, the secret is configured site-wide and does not use country or locale scoping. See the [reCAPTCHA page](/checkout/recaptcha) for the full schema and protected endpoints.
 
 ## Next steps
 

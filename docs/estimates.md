@@ -13,9 +13,9 @@ managed: true
 sourceFormat: markdown
 sources:
   helix-commerce-api:
-    version: "v2.91.7"
-    lastReviewedCommit: "806c5e0"
-    lastContentCommit: "806c5e0"
+    version: "v2.91.11"
+    lastReviewedCommit: "21053bc"
+    lastContentCommit: "21053bc"
 ---
 
 # Estimates and cart totals
@@ -73,7 +73,7 @@ For final checkout submission, use `POST /orders/preview`, not `/estimate/order`
 | Returns `estimateToken` | No | Yes |
 | Validates final selected shipping method | Only for estimate context | Yes |
 | Used by order creation | No | Yes, through `estimateToken` |
-| Can be reCAPTCHA-gated | No | Yes, for unauthenticated callers when enabled |
+| Can be reCAPTCHA-gated | No | Yes, for guests and signed-in shoppers when enabled; [bypass rules apply](/checkout/recaptcha#protected-endpoints) |
 
 Use estimates for cart UX. Use preview for commitment.
 

@@ -13,9 +13,9 @@ managed: true
 sourceFormat: markdown
 sources:
   helix-commerce-api:
-    version: "v2.91.8"
-    lastReviewedCommit: "4a9b4fb"
-    lastContentCommit: "4a9b4fb"
+    version: "v2.91.11"
+    lastReviewedCommit: "21053bc"
+    lastContentCommit: "21053bc"
 ---
 
 # Order lifecycle
@@ -48,8 +48,8 @@ Use estimates while the cart changes, preview the selected cart before submissio
 | Step | API | Role in lifecycle | Authentication |
 |------|-----|-----------------|----------------|
 | Cart estimate | `POST /{org}/sites/{site}/estimate/{estimateType}` | Calculates provisional cart totals | Not required |
-| Order preview | `POST /{org}/sites/{site}/orders/preview` | Returns selected-order totals and an [`estimateToken`](#estimate-tokens) | Optional; guests can be reCAPTCHA-gated when enabled |
-| Order creation | `POST /{org}/sites/{site}/orders` | Persists a `pending` order | Optional; guests can be reCAPTCHA-gated when enabled |
+| Order preview | `POST /{org}/sites/{site}/orders/preview` | Returns selected-order totals and an [`estimateToken`](#estimate-tokens) | Optional; guests and signed-in shoppers require reCAPTCHA when enabled, unless bypassed |
+| Order creation | `POST /{org}/sites/{site}/orders` | Persists a `pending` order | Optional; guests and signed-in shoppers require reCAPTCHA when enabled, unless bypassed |
 | Payment initiation | `POST /{org}/sites/{site}/orders/{orderId}/payments` | Starts payment for a pending order | Optional |
 | PayPal order-review confirmation | `POST /{org}/sites/{site}/orders/{orderId}/payments/confirm` | Processes the approved payment and reports its result | Optional |
 | PayPal order-review cancellation | `POST /{org}/sites/{site}/orders/{orderId}/payments/cancel` | Cancels an approved but unconfirmed payment | Optional |
@@ -80,7 +80,7 @@ Only `pending` orders accept a new payment initiation. When retrying an initiati
 
 This guest example assumes a configured site with the illustrated product, shipping method, coupon, and payment provider. Replace the sample catalog and configuration values with your site's values. Responses are illustrative excerpts, not results from an executed checkout.
 
-No signed-in customer session is required for these guest checkout calls. If reCAPTCHA is enabled, obtain the token for each preview or creation action and send it in `X-Recaptcha-Token`.
+No signed-in customer session is required for these guest checkout calls. If reCAPTCHA is enabled, guests and signed-in shoppers must obtain a fresh token for each preview or creation action and send it in `X-Recaptcha-Token`, unless an origin bypass applies. Use `orders_preview` for preview and `orders_create` for creation.
 
 ### 1. Estimate available shipping methods
 
@@ -322,7 +322,7 @@ Preview:
 - Returns totals, line items, and applicable server-calculated discount allocations. The tax calculation and persisted allocations use the same reduced merchandise values.
 - Signs the selected tax, shipping method, discounts, free-item grants, and bundle composition into the estimate token.
 
-Guest preview can be reCAPTCHA-gated when `recaptcha.enabled` is configured. See [reCAPTCHA verification](/checkout/recaptcha) and [Site configuration](/configuration/site#recaptcha-settings).
+When `recaptcha.enabled` is `true`, preview and creation require a valid `X-Recaptcha-Token` from guests and signed-in shoppers. Superusers bypass the check; admins, service tokens, and the legacy site key bypass it only for the request's organization and site. Credentials issued for another site do not bypass reCAPTCHA. Requests whose `Origin` matches the configured reCAPTCHA bypass rules skip the check. A missing or rejected token returns HTTP 403 with `ADOBE_COMMERCE_RECAPTCHA_FAILED`. See [reCAPTCHA verification](/checkout/recaptcha) for rejection reasons and [Site configuration](/configuration/site#recaptcha-settings) for bypass settings.
 
 ## Create the order
 
@@ -477,7 +477,7 @@ For automation that sends transactional emails directly, use a service token wit
 
 The storefront drives checkout, but it does not control signed estimates or the payable amount:
 
-- Guest preview and creation can be reCAPTCHA-gated when enabled; guest payment initiation is supported.
+- Preview and creation require reCAPTCHA for guests and signed-in shoppers when enabled, unless a privileged-caller or origin bypass applies; guest payment initiation is supported.
 - Preview validates item prices subject to site configuration and checks country availability. Creation requires and verifies the preview token and rechecks country availability. Both validate every item's currency, including free items, independently of the price-consistency setting.
 - Catalog-promotion prices are resolved from server-side product data. Token-backed orders retain the previewed pricing rather than re-evaluating the current promotion window.
 - Tokens bind the organization, site, selected request inputs, bundle composition, and approved free-item grants. Changed bundle components, component prices, or tax classifications require a new preview.
@@ -495,7 +495,7 @@ The storefront drives checkout, but it does not control signed estimates or the 
 
 | Need | Documentation |
 |------|---------------|
-| Enable reCAPTCHA for guest checkout | [Site configuration](/configuration/site#recaptcha-settings) |
+| Enable reCAPTCHA for guest and signed-in shopper checkout | [Site configuration](/configuration/site#recaptcha-settings) |
 | Store payment, tax, fraud, or reCAPTCHA credentials | [Secrets store](/checkout/secrets) |
 | Configure payment providers | [Payments overview](/checkout/payments/overview) |
 | Configure email branding and senders | [Site configuration](/configuration/site#email-settings) |
