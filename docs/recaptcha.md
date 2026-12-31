@@ -65,7 +65,7 @@ Of the three, only `apiKey` is a true secret. `projectId` and `siteKey` are publ
 
 ## Protected endpoints
 
-When `recaptcha.enabled` is `true`, guests and signed-in shoppers must send a valid `X-Recaptcha-Token` to these endpoints:
+When `recaptcha.enabled` is `true`, guests and signed-in shoppers must send `X-Recaptcha-Token` to these endpoints. Supplied tokens are validated unless the reCAPTCHA secret is missing or cannot be loaded, or Google's assessment call fails or returns an unusable response; in those cases, requests proceed without token validation:
 
 - [Order creation](/orders/lifecycle#create-the-order)
 - [Order preview](/orders/lifecycle#preview-the-selected-order)

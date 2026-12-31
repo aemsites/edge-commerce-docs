@@ -158,7 +158,7 @@ The `recaptcha` object controls enforcement for order creation, order preview, a
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `enabled` | boolean | Requires a valid `X-Recaptcha-Token` for protected requests from guests and signed-in shoppers |
+| `enabled` | boolean | Requires `X-Recaptcha-Token` for protected requests from guests and signed-in shoppers; supplied tokens pass without validation if the secret cannot be loaded or Google's assessment call fails or returns an unusable response |
 | `bypassOrigins` | string[] | Canonical origins that skip the reCAPTCHA gate |
 | `bypassDeliverySites` | string[] | Delivery site slugs that skip the reCAPTCHA gate |
 

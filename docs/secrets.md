@@ -93,7 +93,7 @@ The country segment is a lowercase ISO 3166-1 alpha-2 code (`us`, `ca`, `de`). T
 
 ### How a secret is resolved at runtime
 
-When a checkout flow needs a provider's credentials, the API resolves the secret using three-tier fallback based on the order's country and locale. It checks each candidate path in order and uses the **first one that exists**; there is no merging across tiers, so whichever file is matched must be complete on its own.
+For checkout providers that use country and locale scoping, the API resolves the secret using three-tier fallback based on the order's country and locale. ID.me is an exception: its callback reads only `/identity-idme.json`, ignores country and locale overrides, and fails if the global secret is absent. It checks each candidate path in order and uses the **first one that exists**; there is no merging across tiers, so whichever file is matched must be complete on its own.
 
 For an order with country `us` and locale `en-US`, the API looks for `payments-chase` in this order:
 
