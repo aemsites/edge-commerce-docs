@@ -74,7 +74,8 @@ Each write request runs through a strict sequence before anything is stored:
 |--------|---------|
 | `204` | Secret stored (encrypted). No content returned |
 | `400` | Invalid secrets path, or the body failed schema validation |
-| `403` | The caller is a service token (secret writes are forbidden for service tokens) |
+| `401` | The caller is not authenticated |
+| `403` | The caller lacks `secrets:write`, has the wrong organization or site scope, or is a service token (secret writes are forbidden for service tokens) |
 | `404` | The filename is not a known secret store |
 | `413` | Request body is larger than 10 MiB |
 | `500` | Storage error while writing the secret |
