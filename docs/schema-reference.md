@@ -13,17 +13,17 @@ managed: true
 sourceFormat: markdown
 sources:
   helix-commerce-api:
-    version: "v2.53.0"
-    lastReviewedCommit: "f8030ce"
-    lastContentCommit: "c564649"
+    version: "v2.91.8"
+    lastReviewedCommit: "4a9b4fb"
+    lastContentCommit: "4a9b4fb"
   helix-mixer:
     version: "v1.6.1"
     lastReviewedCommit: "b8acff4"
     lastContentCommit: "b8acff4"
   helix-product-pipeline:
-    version: "v2.9.1"
-    lastReviewedCommit: "893adf9"
-    lastContentCommit: "893adf9"
+    version: "v2.16.5"
+    lastReviewedCommit: "bcca4e0"
+    lastContentCommit: "bcca4e0"
   helix-product-indexer:
     version: "v2.0.1"
     lastReviewedCommit: "7f3fc84"
@@ -33,9 +33,9 @@ sources:
     lastReviewedCommit: "b745180"
     lastContentCommit: "b745180"
   helix-product-shared:
-    version: "v1.7.0"
-    lastReviewedCommit: "afa6c86"
-    lastContentCommit: "afa6c86"
+    version: "v1.22.4"
+    lastReviewedCommit: "8f36162"
+    lastContentCommit: "8f36162"
   helix-product-image-collector:
     version: "v2.0.1"
     lastReviewedCommit: "853fc30"
@@ -117,11 +117,11 @@ This gives you control over exact URLs when needed, such as for products with cu
 
 #### HTML support
 
-The `description` field supports full HTML for rich product descriptions. Variant `description` fields also support full HTML for variant-specific descriptions.
+The `description` field supports full HTML for rich product descriptions. Variant `description` fields can be stored, but the HTML renderer does not display them.
 
 #### Metadata rendering
 
-The `metadata` object allows you to add custom meta tags to the product page HTML. Each key-value pair in the metadata object is rendered as a `<meta>` tag in the page `<head>`.
+The `metadata` object allows you to add custom meta tags to the product page HTML. Most key-value pairs are rendered as `<meta>` tags in the page `<head>`, updating an existing tag with the same name when present. Title and description keys determine the corresponding page and social metadata rather than creating duplicate tags; `hreflang-` keys with a locale suffix and a non-empty value create alternate-language `<link>` elements.
 
 ```json
 {
@@ -260,7 +260,7 @@ Price information for products or variants.
 
 <!-- GENERATED: ProductBusPrice:end -->
 
-**Note:** `final` and `currency` are required fields. All prices are strings to ensure consistency for renderers and clients.
+**Note:** `final` and `currency` are optional fields. All prices are strings to ensure consistency for renderers and clients.
 
 ### ProductBusWeight
 
@@ -318,7 +318,7 @@ Media asset (image or video) associated with a product.
 
 When you provide external image URLs, they are fetched and stored in the media bus. Images are deduplicated using SHA-1 hashing and transformed to relative paths after processing. Processing is asynchronous for [bulk operations exceeding thresholds](/limits).
 
-The `filename` field controls the human-readable segment of the rendered media URL. When provided, the rendered URL becomes `./media_{hash}/{filename}.{ext}` (e.g., `./media_abc123.../blender-pro-front.jpg`). When omitted, the URL is `./media_{hash}.{ext}`. The filename must contain only letters, digits, hyphens, and underscores — no dots, slashes, or spaces. Invalid filenames are silently ignored and the URL is left without a filename segment.
+The `filename` field controls the human-readable segment of the rendered media URL. When provided, the rendered URL becomes `./media_{hash}/{filename}.{ext}` (e.g., `./media_abc123.../blender-pro-front.jpg`). When omitted, the URL is `./media_{hash}.{ext}`. The filename must contain only letters, digits, hyphens, and underscores — no dots, slashes, or spaces. Product writes reject invalid filenames with a validation error. Only the media URL rendering helper silently ignores unsafe filenames and leaves the URL without a filename segment.
 
 ### ProductBusOption
 
@@ -433,7 +433,7 @@ Product condition using schema.org vocabulary. These values are rendered in the 
 
 Request body schemas for the order and checkout endpoints — what a client sends when previewing or placing an order. These are distinct from the stored order shape returned in responses.
 
-Coupon inputs may contain one code or an array of up to five codes. When multiple codes are submitted, the service selects the best valid combination within the configured limit and reports each submitted code's outcome in `couponStatus` for price and order estimates. `couponSource` may be a single value or an array aligned with the submitted codes; the `auto` source pins that coupon during combination selection.
+Coupon inputs may contain one code or an array of up to five codes. When multiple codes are submitted, the service selects the best valid combination within the configured limit and reports each submitted code's outcome in `couponStatus` for price and order estimates. `couponSource` may be a single value or an array aligned with the submitted codes; combination selection gives no preference to any source, including `auto`.
 
 Coupon configuration controls the number of coupons that can be applied and the maximum discount from coupons on an individual line. `maxApplicableCoupons` sets the combination limit. `maxLineDiscount` contains a `discountType` and `discountValue`; for percentage discounts, `discountValue` is the maximum percentage of a line's pre-coupon subtotal that coupon discounts may consume. Automatic pricing rules and catalog-sale markdowns are not subject to this coupon-specific line limit.
 
@@ -441,7 +441,7 @@ For how `estimateToken` fits into preview and order creation, see [Estimate toke
 
 ### Order
 
-The full order request body used when placing an order.
+The full order request body used when placing an order. `POST /orders` requires a non-empty `estimateToken` returned by `POST /orders/preview` for every caller and every order, including $0 orders. The shared schema below leaves the field optional because preview uses the same properties; it is required for creation. A missing or empty token returns HTTP 400 with `ADOBE_COMMERCE_VALIDATION_FAILED` and an `errors` entry with `path: "$.estimateToken"` and `message: "required"`; no order is created.
 
 <!-- GENERATED: Order:start -->
 <!-- Generated from helix-commerce-api schemas (npm run docs:schema). Do not edit by hand. -->
@@ -622,7 +622,7 @@ The estimate response includes one status for each submitted coupon code. Array 
 | Field | Type | Description |
 |---|---|---|
 | `code` | string | Submitted coupon code. |
-| `status` | `applied` \| `rejected_invalid` \| `rejected_not_combinable` | Whether the code was applied, invalid, or excluded by coupon combination rules. |
+| `status` | `applied` \| `rejected_invalid` \| `rejected_not_combinable` \| `rejected_not_combinable_with_promotion` | Whether the code was applied, invalid, excluded by coupon combination rules, or blocked by catalog promotions without savings on another eligible price. |
 
 ## Errors
 
