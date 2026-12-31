@@ -39,6 +39,7 @@
         <li><a href="/api/get-order.html"><span class="http-method http-get">GET</span><span class="op-summary">Retrieve an order</span></a></li>
         <li><a href="/api/delete-order.html"><span class="http-method http-delete">DELETE</span><span class="op-summary">Delete an order</span></a></li>
         <li><a href="/api/preview-order.html"><span class="http-method http-post">POST</span><span class="op-summary">Estimate an order</span></a></li>
+        <li><a href="/api/get-order-journal.html"><span class="http-method http-get">GET</span><span class="op-summary">Read order journal entries</span></a></li>
         <li><a href="/api/update-order-custom.html"><span class="http-method http-patch">PATCH</span><span class="op-summary">Patch order custom data</span></a></li>
       </ul>
     </li>
@@ -48,6 +49,11 @@
         <li><a href="/api/initiate-payment.html"><span class="http-method http-post">POST</span><span class="op-summary">Initiate a payment</span></a></li>
         <li><a href="/api/confirm-payment.html"><span class="http-method http-post">POST</span><span class="op-summary">Confirm (capture) an approved order</span></a></li>
         <li><a href="/api/cancel-payment.html"><span class="http-method http-post">POST</span><span class="op-summary">Cancel an approved-but-unconfirmed order</span></a></li>
+        <li><a href="/api/payment-callback.html"><span class="http-method http-get">GET</span><span class="op-summary">Handle a payment provider return or cancel callback</span></a></li>
+        <li><a href="/api/create-paypal-session.html"><span class="http-method http-post">POST</span><span class="op-summary">Create a PayPal order</span></a></li>
+        <li><a href="/api/get-paypal-session.html"><span class="http-method http-get">GET</span><span class="op-summary">Retrieve normalized PayPal payer and shipping details</span></a></li>
+        <li><a href="/api/patch-paypal-session.html"><span class="http-method http-patch">PATCH</span><span class="op-summary">Update PayPal order (address or option)</span></a></li>
+        <li><a href="/api/apple-pay-validate-merchant.html"><span class="http-method http-post">POST</span><span class="op-summary">Validate an Apple Pay merchant session</span></a></li>
       </ul>
     </li>
     <li>
@@ -72,10 +78,22 @@
       </ul>
     </li>
     <li>
+      <span class="api-group">Emails</span>
+      <ul>
+        <li><a href="/api/send-email.html"><span class="http-method http-post">POST</span><span class="op-summary">Send an email</span></a></li>
+      </ul>
+    </li>
+    <li>
       <span class="api-group">Places</span>
       <ul>
         <li><a href="/api/places-get.html"><span class="http-method http-get">GET</span><span class="op-summary">Autocomplete or place details (GET)</span></a></li>
         <li><a href="/api/places-post.html"><span class="http-method http-post">POST</span><span class="op-summary">Autocomplete, details, or address validation (POST)</span></a></li>
+      </ul>
+    </li>
+    <li>
+      <span class="api-group">Journal</span>
+      <ul>
+        <li><a href="/api/list-journal-entries.html"><span class="http-method http-get">GET</span><span class="op-summary">List journal entries</span></a></li>
       </ul>
     </li>
     <li>
@@ -85,6 +103,27 @@
         <li><a href="/api/auth-callback.html"><span class="http-method http-post">POST</span><span class="op-summary">Verify an OTP code and obtain a session token</span></a></li>
         <li><a href="/api/auth-logout.html"><span class="http-method http-post">POST</span><span class="op-summary">Log out and clear the session cookie</span></a></li>
         <li><a href="/api/auth-profile.html"><span class="http-method http-get">GET</span><span class="op-summary">Validate the token and return the caller identity</span></a></li>
+        <li><a href="/api/get-site-token.html"><span class="http-method http-get">GET</span><span class="op-summary">Retrieve the site token</span></a></li>
+        <li><a href="/api/rotate-site-token.html"><span class="http-method http-post">POST</span><span class="op-summary">Rotate the site token (generate a new value)</span></a></li>
+        <li><a href="/api/update-site-token.html"><span class="http-method http-put">PUT</span><span class="op-summary">Set the site token to an explicit value</span></a></li>
+        <li><a href="/api/list-admins.html"><span class="http-method http-get">GET</span><span class="op-summary">List site admins</span></a></li>
+        <li><a href="/api/retrieve-admin.html"><span class="http-method http-get">GET</span><span class="op-summary">Retrieve a single admin</span></a></li>
+        <li><a href="/api/create-admin.html"><span class="http-method http-put">PUT</span><span class="op-summary">Add an admin</span></a></li>
+        <li><a href="/api/remove-admin.html"><span class="http-method http-delete">DELETE</span><span class="op-summary">Remove an admin</span></a></li>
+        <li><a href="/api/create-service-token.html"><span class="http-method http-post">POST</span><span class="op-summary">Create a service token</span></a></li>
+        <li><a href="/api/revoke-service-token.html"><span class="http-method http-post">POST</span><span class="op-summary">Revoke a service token</span></a></li>
+      </ul>
+    </li>
+    <li>
+      <span class="api-group">Identity</span>
+      <ul>
+        <li><a href="/api/identity-callback.html"><span class="http-method http-get">GET</span><span class="op-summary">Handle the identity provider OAuth redirect</span></a></li>
+      </ul>
+    </li>
+    <li>
+      <span class="api-group">Secrets</span>
+      <ul>
+        <li><a href="/api/write-secret.html"><span class="http-method http-put">PUT</span><span class="op-summary">Write a secret</span></a></li>
       </ul>
     </li>
     <li>
@@ -92,7 +131,7 @@
       <ul>
         <li><a href="/api/list-coupons.html"><span class="http-method http-get">GET</span><span class="op-summary">List coupon codes</span></a></li>
         <li><a href="/api/create-coupon.html"><span class="http-method http-post">POST</span><span class="op-summary">Create a coupon code</span></a></li>
-        <li><a href="/api/batch-create-coupons.html"><span class="http-method http-post">POST</span><span class="op-summary">Batch-generate coupon codes</span></a></li>
+        <li><a href="/api/batch-create-coupons.html"><span class="http-method http-post">POST</span><span class="op-summary">Batch-generate or import coupon codes</span></a></li>
         <li><a href="/api/get-coupon.html"><span class="http-method http-get">GET</span><span class="op-summary">Retrieve a coupon code</span></a></li>
         <li><a href="/api/update-coupon.html"><span class="http-method http-put">PUT</span><span class="op-summary">Update a coupon code</span></a></li>
         <li><a href="/api/delete-coupon.html"><span class="http-method http-delete">DELETE</span><span class="op-summary">Delete a coupon code</span></a></li>
@@ -101,6 +140,16 @@
         <li><a href="/api/get-coupon-type.html"><span class="http-method http-get">GET</span><span class="op-summary">Retrieve a coupon type</span></a></li>
         <li><a href="/api/update-coupon-type.html"><span class="http-method http-put">PUT</span><span class="op-summary">Update a coupon type</span></a></li>
         <li><a href="/api/delete-coupon-type.html"><span class="http-method http-delete">DELETE</span><span class="op-summary">Delete a coupon type</span></a></li>
+      </ul>
+    </li>
+    <li>
+      <span class="api-group">PriceRules</span>
+      <ul>
+        <li><a href="/api/get-catalog-price-rules.html"><span class="http-method http-get">GET</span><span class="op-summary">Retrieve catalog price rules</span></a></li>
+        <li><a href="/api/put-catalog-price-rules.html"><span class="http-method http-put">PUT</span><span class="op-summary">Replace catalog price rules</span></a></li>
+        <li><a href="/api/delete-catalog-price-rules.html"><span class="http-method http-delete">DELETE</span><span class="op-summary">Delete catalog price rules</span></a></li>
+        <li><a href="/api/get-cart-price-rules.html"><span class="http-method http-get">GET</span><span class="op-summary">Retrieve cart price rules</span></a></li>
+        <li><a href="/api/put-cart-price-rules.html"><span class="http-method http-put">PUT</span><span class="op-summary">Replace cart price rules</span></a></li>
       </ul>
     </li>
     </ul>

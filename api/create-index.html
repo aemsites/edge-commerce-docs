@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <title>Create a query index — Helix Commerce API</title>
-    <meta name="description" content="Creates a query index for the given path. The index path is the directory portion of the URL (the trailing /index.json is stripped). The body is optional: omit it for a path-based index, or pass { "tag": "..." } to create a tagged index.">
+    <meta name="description" content="Creates a query index for the given path. The index path is the directory portion of the URL (the trailing /index.json is stripped). Its folder names may contain letters, digits, _ and ., joined by single -, and it is at most 950 characters (less when the org and site names are long, so the index's storage keys fit in 1024 bytes). The body is optional: omit it for a path-based index, or pass { "tag": "..." } to create a tagged index.">
     <meta name="template" content="docs"/>
     <meta name="labs" content="Commerce"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -30,7 +30,7 @@
         <p class="endpoint"><span class="http-method http-post">POST</span> <code class="http-path">/{org}/sites/{site}/index/{path}</code></p>
         <p class="api-base-url"><span class="api-base-url-label">Base URL</span> <code>https://api.adobecommerce.live</code></p>
         <p class="api-base-url"><span class="api-base-url-label">Staging</span> <code>https://api-stage.adobecommerce.live</code></p>
-        <p>Creates a query index for the given path. The index path is the directory portion of the URL (the trailing <code>/index.json</code> is stripped). The body is optional: omit it for a path-based index, or pass <code>{ "tag": "..." }</code> to create a tagged index.</p>
+        <p>Creates a query index for the given path. The index path is the directory portion of the URL (the trailing <code>/index.json</code> is stripped). Its folder names may contain letters, digits, <code>_</code> and <code>.</code>, joined by single <code>-</code>, and it is at most 950 characters (less when the org and site names are long, so the index's storage keys fit in 1024 bytes). The body is optional: omit it for a path-based index, or pass <code>{ "tag": "..." }</code> to create a tagged index.</p>
         <p class="permissions">Required permissions: <code>index:write</code></p>
         <h2>Path parameters</h2>
         <div class="table">
@@ -38,7 +38,7 @@
             <tr><td>Name</td><td>Type</td><td>Required</td><td>Description</td></tr>
             <tr><td><code>org</code></td><td><code>string</code></td><td>yes</td><td>Organization identifier.</td></tr>
             <tr><td><code>site</code></td><td><code>string</code></td><td>yes</td><td>Site identifier.</td></tr>
-            <tr><td><code>path</code></td><td><code>string</code></td><td>yes</td><td>Index path, must end with <code>/index.json</code> (e.g. <code>/us/index.json</code>).</td></tr>
+            <tr><td><code>path</code></td><td><code>string</code></td><td>yes</td><td>Index path, must end with <code>/index.json</code> (e.g. <code>/us/index.json</code>). On create, folder names may contain letters, digits, <code>_</code> and <code>.</code>, joined by single <code>-</code>, and the directory is at most 950 characters. Delete accepts the path of any existing index, including one created before these rules.</td></tr>
           </table>
         </div>
         <h2>Request headers</h2>
@@ -57,7 +57,7 @@
         </div>
         <h2>Response</h2>
         <h3><span class="status-badge status-2xx">201</span> Index created (no content).</h3>
-        <h3><span class="status-badge status-4xx">400</span> Path is missing, does not end with <code>/index.json</code>, or is otherwise invalid; or the <code>tag</code> is invalid, set on the root index, or tagged indices are not enabled for the site.</h3>
+        <h3><span class="status-badge status-4xx">400</span> Path is missing, does not end with <code>/index.json</code>, is otherwise invalid or too long (including a directory whose storage keys would exceed the 1024-byte limit for this org and site: <code>path exceeds N characters</code>); or the <code>tag</code> is invalid, set on the root index, or tagged indices are not enabled for the site.</h3>
         <div class="table">
           <table>
             <tr><td>Field</td><td>Type</td><td>Required</td><td>Description</td></tr>

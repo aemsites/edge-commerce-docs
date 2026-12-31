@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <title>Estimate an order — Helix Commerce API</title>
-    <meta name="description" content="Computes tax, shipping, and discounts for the cart against the selected shipping method and returns a signed estimateToken. reCAPTCHA-gated for unauthenticated callers. The simulateDate query parameter (non-production only) validates prices and evaluates promotions, gifts and coupons at a simulated time.">
+    <meta name="description" content="Computes tax, shipping, and discounts for the cart against the selected shipping method and returns a signed estimateToken. When the site has reCAPTCHA enabled, guests and signed-in shoppers must send a valid X-Recaptcha-Token. Superusers don't need one, and neither do admins and service tokens of this site; tokens issued for another site don't count. Requests whose Origin matches recaptcha.bypassOrigins or recaptcha.bypassDeliverySites in the site configuration aren't checked. The simulateDate query parameter (non-production only) validates prices and evaluates promotions, gifts and coupons at a simulated time.">
     <meta name="template" content="docs"/>
     <meta name="labs" content="Commerce"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -30,7 +30,7 @@
         <p class="endpoint"><span class="http-method http-post">POST</span> <code class="http-path">/{org}/sites/{site}/orders/preview</code></p>
         <p class="api-base-url"><span class="api-base-url-label">Base URL</span> <code>https://api.adobecommerce.live</code></p>
         <p class="api-base-url"><span class="api-base-url-label">Staging</span> <code>https://api-stage.adobecommerce.live</code></p>
-        <p>Computes tax, shipping, and discounts for the cart against the selected shipping method and returns a signed estimateToken. reCAPTCHA-gated for unauthenticated callers. The <code>simulateDate</code> query parameter (non-production only) validates prices and evaluates promotions, gifts and coupons at a simulated time.</p>
+        <p>Computes tax, shipping, and discounts for the cart against the selected shipping method and returns a signed estimateToken. When the site has reCAPTCHA enabled, guests and signed-in shoppers must send a valid <code>X-Recaptcha-Token</code>. Superusers don't need one, and neither do admins and service tokens of this site; tokens issued for another site don't count. Requests whose <code>Origin</code> matches <code>recaptcha.bypassOrigins</code> or <code>recaptcha.bypassDeliverySites</code> in the site configuration aren't checked. The <code>simulateDate</code> query parameter (non-production only) validates prices and evaluates promotions, gifts and coupons at a simulated time.</p>
         <h2>Path parameters</h2>
         <div class="table">
           <table>
@@ -52,7 +52,7 @@
             <tr><td>Name</td><td>Type</td><td>Required</td><td>Description</td></tr>
             <tr><td><code>Authorization</code></td><td><code>string</code></td><td>no</td><td>Bearer token. <code>Bearer &lt;jwt&gt;</code>. Optional.</td></tr>
             <tr><td><code>Content-Type</code></td><td><code>string</code></td><td>yes</td><td>Must be <code>application/json</code>.</td></tr>
-            <tr><td><code>X-Recaptcha-Token</code></td><td><code>string</code></td><td>no</td><td>reCAPTCHA Enterprise token; required for unauthenticated callers.</td></tr>
+            <tr><td><code>X-Recaptcha-Token</code></td><td><code>string</code></td><td>no</td><td>reCAPTCHA Enterprise token, minted for this operation. When the site has reCAPTCHA enabled, guests and signed-in shoppers must send a valid <code>X-Recaptcha-Token</code>. Superusers don't need one, and neither do admins and service tokens of this site; tokens issued for another site don't count. Requests whose <code>Origin</code> matches <code>recaptcha.bypassOrigins</code> or <code>recaptcha.bypassDeliverySites</code> in the site configuration aren't checked.</td></tr>
           </table>
         </div>
         <h2>Request body</h2>
@@ -94,13 +94,13 @@
             <tr><td><code>discounts</code></td><td><code>object[]</code></td><td>yes</td><td>Order-level discounts, including shipping-only discounts.</td></tr>
             <tr><td><code>total</code></td><td><code>string</code></td><td>yes</td><td>Estimated order total.</td></tr>
             <tr><td><code>lineItems</code></td><td><code>StoredOrderItem[]</code></td><td>yes</td><td>Server-resolved lines. Bundle parent and component allocations are non-additive alternate views; use only the parent or the component level when deriving effective prices.</td></tr>
-            <tr><td><code>estimateToken</code></td><td><code>string</code></td><td>yes</td><td>Signed estimate token for order creation.</td></tr>
+            <tr><td><code>estimateToken</code></td><td><code>string</code></td><td>yes</td><td>Signed estimate token; required by <code>POST /orders</code>.</td></tr>
             <tr><td><code>freeItems</code></td><td><code>object[]</code></td><td>no</td><td>Free-item grants from conditional catalog promotions (gift with purchase) the cart qualifies for (product/category scope, disqualifiers and threshold, evaluated on paid lines only), present only when there is at least one. Each grant allows a line at <code>path</code> priced <code>0</code>, up to <code>quantity</code>. The grants are bound into the <code>estimateToken</code> and stored on the created order as <code>estimates.freeItems</code>.</td></tr>
             <tr><td><code>couponStatus</code></td><td><code>object[]</code></td><td>no</td><td>Per-code coupon outcome, present only when a coupon code was submitted. Reports each submitted code as applied, rejected_invalid (failed validation; reason withheld to prevent code enumeration), rejected_not_combinable (valid but not part of the winning stacking combination), or rejected_not_combinable_with_promotion (valid, but every otherwise eligible line is priced by a catalog promotion that blocks this coupon, and the coupon saves nothing on any other price of those lines).</td></tr>
             <tr><td><code>simulatedAt</code></td><td><code>string</code></td><td>no</td><td>Present only when the <code>simulateDate</code> query parameter was applied: the ISO 8601 time pricing was evaluated at. Also bound into the <code>estimateToken</code> and stored on the created order as <code>estimates.simulatedAt</code>.</td></tr>
           </table>
         </div>
-        <h3><span class="status-badge status-4xx">400</span> The preview was rejected, for example: it is invalid (<code>ADOBE_COMMERCE_VALIDATION_FAILED</code>, with per-field <code>errors</code>: the body failed validation, <code>shippingMethod.id</code> is missing, or the selected method is unavailable); it references a product path or SKU that does not exist (<code>ADOBE_COMMERCE_REFERENCED_NOT_FOUND</code>); or it is not consistent with the catalog (<code>ADOBE_COMMERCE_CONSISTENCY_MISMATCH</code>, with <code>details.field</code> such as <code>price</code>, <code>bundle_price</code>, or <code>bundle_variant</code>).</h3>
+        <h3><span class="status-badge status-4xx">400</span> The preview was rejected, for example: it is invalid (<code>ADOBE_COMMERCE_VALIDATION_FAILED</code>, with per-field <code>errors</code>: the body failed validation, <code>shippingMethod.id</code> is missing, or the selected method is unavailable); it references a product path or SKU that does not exist (<code>ADOBE_COMMERCE_REFERENCED_NOT_FOUND</code>); or it is not consistent with the catalog (<code>ADOBE_COMMERCE_CONSISTENCY_MISMATCH</code>, with <code>details.field</code> such as <code>price</code>, <code>currency</code>, <code>bundle_price</code>, or <code>bundle_variant</code>). A <code>currency</code> mismatch is rejected for every item, including free ($0) items; for a paid item it can be reported as <code>price</code>.</h3>
         <div class="table">
           <table>
             <tr><td>Field</td><td>Type</td><td>Required</td><td>Description</td></tr>
@@ -108,7 +108,18 @@
             <tr><td><code>message</code></td><td><code>string</code></td><td>yes</td><td>Human-readable error message.</td></tr>
             <tr><td><code>resource</code></td><td><code>string</code></td><td>no</td><td>The resource type involved, when applicable.</td></tr>
             <tr><td><code>errors</code></td><td><code>object[]</code></td><td>no</td><td>Per-field validation failures (present on <code>ADOBE_COMMERCE_VALIDATION_FAILED</code>).</td></tr>
-            <tr><td><code>details</code></td><td><code>object</code></td><td>no</td><td>Optional structured detail; fields vary by error. For example, <code>ADOBE_COMMERCE_REFERENCED_NOT_FOUND</code> carries <code>path</code> or <code>sku</code>; <code>ADOBE_COMMERCE_CONSISTENCY_MISMATCH</code> carries <code>field</code>, e.g. <code>price</code> (an item's submitted price matches neither its stored price nor its active catalog promotion price; <code>actualPrice</code> is the effective final price the client should use, after any active catalog promotion is applied), <code>bundle_price</code> (a bundle's price does not match its components, and is not its promotional price), or <code>bundle_variant</code> (the selected options do not resolve to exactly one bundle variant).</td></tr>
+            <tr><td><code>details</code></td><td><code>object</code></td><td>no</td><td>Optional structured detail; fields vary by error. For example, <code>ADOBE_COMMERCE_REFERENCED_NOT_FOUND</code> carries <code>path</code> or <code>sku</code>; <code>ADOBE_COMMERCE_CONSISTENCY_MISMATCH</code> carries <code>field</code>, e.g. <code>price</code> (an item's submitted price matches neither its stored price nor its active catalog promotion price; <code>actualPrice</code> is the effective final price the client should use, after any active catalog promotion is applied), <code>currency</code> (an item's <code>price.currency</code>, or <code>USD</code> when omitted, does not match its product's or variant's catalog currency, or the order's items do not all use the same currency; <code>submittedCurrency</code> and <code>actualCurrency</code> are uppercase; applies to every item, including free ($0) items), <code>bundle_price</code> (a bundle's price does not match its components, and is not its promotional price), or <code>bundle_variant</code> (the selected options do not resolve to exactly one bundle variant).</td></tr>
+          </table>
+        </div>
+        <h3><span class="status-badge status-4xx">403</span> <code>ADOBE_COMMERCE_RECAPTCHA_FAILED</code>: the reCAPTCHA token is missing or was rejected. <code>details.reason</code> is <code>token_required</code> (none sent), <code>invalid</code> (for example expired or already used), <code>action_mismatch</code>, <code>low_score</code> or <code>hostname_mismatch</code>.</h3>
+        <div class="table">
+          <table>
+            <tr><td>Field</td><td>Type</td><td>Required</td><td>Description</td></tr>
+            <tr><td><code>code</code></td><td><code>string</code></td><td>yes</td><td>Machine-readable error code (also sent as the <code>x-error-code</code> header).</td></tr>
+            <tr><td><code>message</code></td><td><code>string</code></td><td>yes</td><td>Human-readable error message (also sent as the <code>x-error</code> header).</td></tr>
+            <tr><td><code>resource</code></td><td><code>string</code></td><td>no</td><td>The resource type involved, when applicable.</td></tr>
+            <tr><td><code>retryable</code></td><td><code>boolean</code></td><td>no</td><td>Whether the caller may retry the request.</td></tr>
+            <tr><td><code>details</code></td><td><code>object</code></td><td>no</td><td>Optional structured detail.</td></tr>
           </table>
         </div>
         <h3><span class="status-badge status-4xx">422</span> An unauthorized free ($0) item was requested with no matching free-item grant (<code>details.rule</code> <code>unauthorized_free_item</code>), or a single <code>couponCode</code> cannot be applied: <code>code</code> is an <code>ADOBE_COMMERCE_COUPON_*</code> code such as <code>ADOBE_COMMERCE_COUPON_EXPIRED</code>, <code>ADOBE_COMMERCE_COUPON_PRODUCT_NOT_ELIGIBLE</code> or <code>ADOBE_COMMERCE_COUPON_NOT_COMBINABLE_WITH_PROMOTION</code> (every otherwise eligible line is priced by a catalog promotion that blocks this coupon, and the coupon saves nothing on any other price of those lines).</h3>
@@ -229,6 +240,16 @@
       "final": "100.00",
       "currency": "USD"
     }
+  }
+}</code></pre>
+        </div>
+        <div class="code-sample">
+          <div class="code-sample-head"><span class="code-sample-title">Response · <span class="code-status status-4xx">403</span></span></div>
+          <pre><code class="language-json">{
+  "code": "ADOBE_COMMERCE_RECAPTCHA_FAILED",
+  "message": "recaptcha token required",
+  "details": {
+    "reason": "token_required"
   }
 }</code></pre>
         </div>

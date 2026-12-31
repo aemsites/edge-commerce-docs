@@ -38,7 +38,7 @@
             <tr><td>Name</td><td>Type</td><td>Required</td><td>Description</td></tr>
             <tr><td><code>org</code></td><td><code>string</code></td><td>yes</td><td>Organization identifier.</td></tr>
             <tr><td><code>site</code></td><td><code>string</code></td><td>yes</td><td>Site identifier.</td></tr>
-            <tr><td><code>path</code></td><td><code>string</code></td><td>yes</td><td>Product path (e.g. <code>/us/en/products/blender-pro-500.json</code>), or the literal <code>*</code> for bulk writes.</td></tr>
+            <tr><td><code>path</code></td><td><code>string</code></td><td>yes</td><td>Product path (e.g. <code>/us/en/products/blender-pro-500.json</code>), or the literal <code>*</code> for bulk writes. Folder names may contain letters, digits, <code>_</code> and <code>.</code>, joined by single <code>-</code>; the last segment only lowercase letters and digits, joined by single <code>-</code>. At most 950 characters, not counting <code>.json</code>.</td></tr>
           </table>
         </div>
         <h2>Request headers</h2>
@@ -61,7 +61,7 @@
           <table>
             <tr><td>Field</td><td>Type</td><td>Required</td><td>Description</td></tr>
             <tr><td><code>sku</code></td><td><code>string</code></td><td>yes</td><td>Unique stock-keeping unit identifier.</td></tr>
-            <tr><td><code>path</code></td><td><code>string</code></td><td>yes</td><td>URL path for this product (e.g. "/products/my-product").</td></tr>
+            <tr><td><code>path</code></td><td><code>string</code></td><td>yes</td><td>URL path for this product (e.g. "/products/my-product"). Folder segments may contain letters, digits, <code>_</code> and <code>.</code>, joined by single <code>-</code>; the last segment only lowercase letters and digits joined by single <code>-</code>.</td></tr>
             <tr><td><code>urlKey</code></td><td><code>string</code></td><td>no</td><td>URL key used to construct the canonical path.</td></tr>
             <tr><td><code>description</code></td><td><code>string</code></td><td>no</td><td>Full product description.</td></tr>
             <tr><td><code>name</code></td><td><code>string</code></td><td>yes</td><td>Display name for the product.</td></tr>

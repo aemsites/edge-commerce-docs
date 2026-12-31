@@ -2,8 +2,8 @@
 <html>
   <head>
     <meta charset="utf-8">
-    <title>Batch-generate coupon codes — Helix Commerce API</title>
-    <meta name="description" content="Generates count (max 500) unique codes with an optional prefix, all referencing the given coupon type.">
+    <title>Batch-generate or import coupon codes — Helix Commerce API</title>
+    <meta name="description" content="Without items, generates count (max 500) unique codes with an optional prefix, all referencing the given coupon type, and responds 201. With items, imports the listed codes (max 1000) and responds 200 with one result per item, in request order. The request-level discountOverride, usageLimit, usesPerCustomer, expiresAt and active are defaults; an item can override each of them, and an explicit null clears the default for that item. expiresAt must be an ISO 8601 date, or a date and time with an offset, and is stored as UTC. Codes are uppercased. An invalid item or a code repeated in the request gets a 400 result and does not block the others. An existing code is never overwritten: it gets a 409 result with the typeId it belongs to, so a retried request reports its already-created codes as 409s for the same type.">
     <meta name="template" content="docs"/>
     <meta name="labs" content="Commerce"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -26,11 +26,12 @@
     <main>
       <div>
         <p class="api-eyebrow">Coupons</p>
-        <h1>Batch-generate coupon codes</h1>
+        <h1>Batch-generate or import coupon codes</h1>
         <p class="endpoint"><span class="http-method http-post">POST</span> <code class="http-path">/{org}/sites/{site}/coupons/batch</code></p>
         <p class="api-base-url"><span class="api-base-url-label">Base URL</span> <code>https://api.adobecommerce.live</code></p>
         <p class="api-base-url"><span class="api-base-url-label">Staging</span> <code>https://api-stage.adobecommerce.live</code></p>
-        <p>Generates <code>count</code> (max 500) unique codes with an optional <code>prefix</code>, all referencing the given coupon type.</p>
+        <p>Without <code>items</code>, generates <code>count</code> (max 500) unique codes with an optional <code>prefix</code>, all referencing the given coupon type, and responds 201.</p>
+      <p>With <code>items</code>, imports the listed codes (max 1000) and responds 200 with one result per item, in request order. The request-level <code>discountOverride</code>, <code>usageLimit</code>, <code>usesPerCustomer</code>, <code>expiresAt</code> and <code>active</code> are defaults; an item can override each of them, and an explicit <code>null</code> clears the default for that item. <code>expiresAt</code> must be an ISO 8601 date, or a date and time with an offset, and is stored as UTC. Codes are uppercased. An invalid item or a code repeated in the request gets a 400 result and does not block the others. An existing code is never overwritten: it gets a 409 result with the <code>typeId</code> it belongs to, so a retried request reports its already-created codes as 409s for the same type.</p>
         <p class="permissions">Required permissions: <code>coupons:write</code></p>
         <h2>Path parameters</h2>
         <div class="table">
@@ -52,17 +53,26 @@
         <div class="table">
           <table>
             <tr><td>Field</td><td>Type</td><td>Required</td><td>Description</td></tr>
-            <tr><td><code>typeId</code></td><td><code>string</code></td><td>yes</td><td>Coupon type the generated codes reference.</td></tr>
-            <tr><td><code>count</code></td><td><code>integer</code></td><td>no</td><td>Number of codes to generate (max 500). Defaults to 1.</td></tr>
-            <tr><td><code>prefix</code></td><td><code>string</code></td><td>no</td><td>Optional code prefix. Defaults to "CODE".</td></tr>
+            <tr><td><code>typeId</code></td><td><code>string</code></td><td>yes</td><td>Coupon type the codes reference.</td></tr>
+            <tr><td><code>count</code></td><td><code>integer</code></td><td>no</td><td>Number of codes to generate (max 500). Defaults to 1. Not allowed with <code>items</code>.</td></tr>
+            <tr><td><code>prefix</code></td><td><code>string</code></td><td>no</td><td>Optional code prefix. Defaults to "CODE". Not allowed with <code>items</code>.</td></tr>
+            <tr><td><code>items</code></td><td><code>object[]</code></td><td>no</td><td>Existing codes to import (max 1000). Switches the request to import mode.</td></tr>
             <tr><td><code>discountOverride</code></td><td><code>object | null</code></td><td>no</td><td>Overrides the coupon type's flat discount for this code. Not allowed when the type is a product-list coupon.</td></tr>
-            <tr><td><code>usageLimit</code></td><td><code>number | null</code></td><td>no</td><td>Total redemption limit for every code; null for unlimited.</td></tr>
-            <tr><td><code>usesPerCustomer</code></td><td><code>number | null</code></td><td>no</td><td>Per-customer redemption limit for every code; null for unlimited.</td></tr>
-            <tr><td><code>expiresAt</code></td><td><code>string</code></td><td>no</td><td>Expiry timestamp (ISO 8601) applied to every generated code.</td></tr>
+            <tr><td><code>usageLimit</code></td><td><code>integer | null</code></td><td>no</td><td>Total redemption limit for every code; null for unlimited.</td></tr>
+            <tr><td><code>usesPerCustomer</code></td><td><code>integer | null</code></td><td>no</td><td>Per-customer redemption limit for every code; null for unlimited.</td></tr>
+            <tr><td><code>expiresAt</code></td><td><code>string | null</code></td><td>no</td><td>Expiry timestamp (ISO 8601) applied to every code. In import mode: a date, or date and time with an offset, stored as UTC.</td></tr>
+            <tr><td><code>active</code></td><td><code>boolean | null</code></td><td>no</td><td>Whether the codes can be redeemed. Defaults to true (also when null).</td></tr>
           </table>
         </div>
         <h2>Response</h2>
-        <h3><span class="status-badge status-2xx">201</span> The generated code count and code names.</h3>
+        <h3><span class="status-badge status-2xx">200</span> Import mode: one result per item, in request order.</h3>
+        <div class="table">
+          <table>
+            <tr><td>Field</td><td>Type</td><td>Required</td><td>Description</td></tr>
+            <tr><td><code>results</code></td><td><code>object[]</code></td><td>yes</td><td>Per-item results, in request order.</td></tr>
+          </table>
+        </div>
+        <h3><span class="status-badge status-2xx">201</span> Generate mode: the generated code count and code names.</h3>
         <div class="table">
           <table>
             <tr><td>Field</td><td>Type</td><td>Required</td><td>Description</td></tr>
@@ -70,7 +80,7 @@
             <tr><td><code>codes</code></td><td><code>string[]</code></td><td>yes</td><td>The generated code names.</td></tr>
           </table>
         </div>
-        <h3><span class="status-badge status-4xx">400</span> Missing typeId, or referenced coupon type not found.</h3>
+        <h3><span class="status-badge status-4xx">400</span> Missing typeId, referenced coupon type not found, a discountOverride on a product-list type, or (import mode) <code>items</code> not an array, more than 1000 items, <code>count</code>/<code>prefix</code> with <code>items</code>, or invalid defaults.</h3>
         <div class="table">
           <table>
             <tr><td>Field</td><td>Type</td><td>Required</td><td>Description</td></tr>
@@ -96,8 +106,41 @@
           <div class="code-sample-head"><span class="code-sample-title">POST /{org}/sites/{site}/coupons/batch</span></div>
           <pre><code class="language-json">{
   "typeId": "summer-10",
-  "count": 2,
-  "prefix": "SUMMER"
+  "usageLimit": 1,
+  "expiresAt": "2027-01-01T04:59:59.000Z",
+  "items": [
+    {
+      "code": "SAVE-A1"
+    },
+    {
+      "code": "save-a2",
+      "usageLimit": 5
+    },
+    {
+      "code": "SAVE-A3"
+    }
+  ]
+}</code></pre>
+        </div>
+        <div class="code-sample">
+          <div class="code-sample-head"><span class="code-sample-title">Response · <span class="code-status status-2xx">200</span></span></div>
+          <pre><code class="language-json">{
+  "results": [
+    {
+      "code": "SAVE-A1",
+      "status": 201
+    },
+    {
+      "code": "SAVE-A2",
+      "status": 201
+    },
+    {
+      "code": "SAVE-A3",
+      "status": 409,
+      "message": "already exists",
+      "typeId": "spring-5"
+    }
+  ]
 }</code></pre>
         </div>
         <div class="code-sample">
