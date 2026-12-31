@@ -227,7 +227,7 @@ Both `emails.otp` and `emails.transactional` support:
 ```json
 {
   "friendlyId": {
-    "characters": "digits",
+    "characters": "numeric",
     "length": 8,
     "prefix": "ord"
   }
