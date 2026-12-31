@@ -267,7 +267,7 @@ The per-line cap applies only to discounts whose source is a coupon. If a coupon
 
 ## Geographic overrides
 
-Use `geoOverrides` to replace selected configuration values for requests associated with a specific country. Each entry requires a lowercase ISO 3166-1 alpha-2 `country` code. When a request country matches, the entry is deep-merged over the top-level configuration; without a match, the top-level values remain in effect.
+Use `geoOverrides` to replace selected configuration values for requests associated with a specific country. Order confirmation emails are an exception: they use the base branding and transactional sender settings, ignoring country overrides. Each entry requires a lowercase ISO 3166-1 alpha-2 `country` code. When a request country matches, the entry is deep-merged over the top-level configuration; without a match, the top-level values remain in effect.
 
 ```json
 {

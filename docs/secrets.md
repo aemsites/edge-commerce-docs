@@ -89,7 +89,7 @@ A site can store one global secret per provider, or override it for specific cou
 | `/us/payments-chase.json` | Country-wide (US) |
 | `/us/en-US/payments-chase.json` | Locale-specific (US / en-US) |
 
-The country segment is a lowercase ISO 3166-1 alpha-2 code (`us`, `ca`, `de`). The locale segment is a BCP-47 language tag (`en-US`, `fr-CA`).
+The country segment is a lowercase ISO 3166-1 alpha-2 code (`us`, `ca`, `de`). The locale segment accepts only a canonical BCP-47 subset: a two- or three-letter lowercase language, an optional title-case four-letter script, and an optional two-letter uppercase or three-digit region (`en-US`, `fr-CA`). Variants and extensions are not accepted.
 
 ### How a secret is resolved at runtime
 
