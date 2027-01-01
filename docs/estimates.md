@@ -13,9 +13,9 @@ managed: true
 sourceFormat: markdown
 sources:
   helix-commerce-api:
-    version: "v2.91.7"
-    lastReviewedCommit: "806c5e0"
-    lastContentCommit: "806c5e0"
+    version: "v2.91.11"
+    lastReviewedCommit: "21053bc"
+    lastContentCommit: "21053bc"
 ---
 
 # Estimates and cart totals
@@ -73,7 +73,7 @@ For final checkout submission, use `POST /orders/preview`, not `/estimate/order`
 | Returns `estimateToken` | No | Yes |
 | Validates final selected shipping method | Only for estimate context | Yes |
 | Used by order creation | No | Yes, through `estimateToken` |
-| Can be reCAPTCHA-gated | No | Yes, for unauthenticated callers when enabled |
+| Can be reCAPTCHA-gated | No | Yes, for guests and signed-in shoppers when enabled; [bypass rules apply](/checkout/recaptcha#protected-endpoints) |
 
 Use estimates for cart UX. Use preview for commitment.
 
@@ -373,7 +373,7 @@ Preview accepts an item's authoritative stored catalog price or its active catal
 
 Rejected previews use structured 400 responses. Common codes include `ADOBE_COMMERCE_VALIDATION_FAILED` with field-level `errors`, `ADOBE_COMMERCE_REFERENCED_NOT_FOUND` with the missing `path` or `sku`, and `ADOBE_COMMERCE_CONSISTENCY_MISMATCH` with a `details.field` such as `price`, `currency`, `bundle_price`, or `bundle_variant`.
 
-For currency validation, omitted `price.currency` defaults to `USD`; comparisons are case-insensitive. A variant without a catalog currency inherits its parent product's currency. Items with no catalog currency are still checked against the other items. A `currency` mismatch includes `sku`, `submittedCurrency`, and `actualCurrency` in `details`, with both currencies uppercase. `actualCurrency` is the catalog currency, or the first item's currency when items differ. For paid items, a currency mismatch can instead be reported as `price`. Correct the item currencies and retry preview. Order creation repeats currency validation with or without an estimate token.
+For currency validation, omitted `price.currency` defaults to `USD`; comparisons are case-insensitive. A variant without a catalog currency inherits its parent product's currency. Items with no catalog currency are still checked against the other items. A `currency` mismatch includes `sku`, `submittedCurrency`, and `actualCurrency` in `details`, with both currencies uppercase. `actualCurrency` is the catalog currency, or the first item's currency when items differ. For paid items, a currency mismatch can instead be reported as `price`. Correct the item currencies and retry preview. Order creation requires an estimate token and repeats currency validation after verifying it; requests without a token are rejected before currency validation.
 
 Preview responses also include server-calculated discount allocations on `lineItems`. The signed `estimateToken` carries these allocations as sparse `lineItemDiscounts` data so order creation can persist the verified values rather than relying on client-supplied line discounts. For bundle products, each parent discount is distributed proportionally across the bundle components using their effective extended prices.
 

@@ -13,9 +13,9 @@ managed: true
 sourceFormat: markdown
 sources:
   helix-commerce-api:
-    version: "v2.52.2"
-    lastReviewedCommit: "f8030ce"
-    lastContentCommit: "6ce2247"
+    version: "v2.91.11"
+    lastReviewedCommit: "21053bc"
+    lastContentCommit: "21053bc"
 ---
 
 # Site configuration
@@ -144,7 +144,7 @@ See [Authentication overview](/authentication/overview) for the login flow and t
 
 ## reCAPTCHA settings
 
-The `recaptcha` object controls enforcement for protected unauthenticated endpoints. This is separate from the `recaptcha.json` secret, which stores the Google project and API key values.
+The `recaptcha` object controls enforcement for order creation, order preview, and login requests from guests and signed-in shoppers. This is separate from the `recaptcha.json` secret, which stores the Google project and API key values.
 
 ```json
 {
@@ -158,9 +158,11 @@ The `recaptcha` object controls enforcement for protected unauthenticated endpoi
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `enabled` | boolean | Enables reCAPTCHA checks for protected unauthenticated requests |
+| `enabled` | boolean | Requires `X-Recaptcha-Token` for protected requests from guests and signed-in shoppers; supplied tokens pass without validation if the secret cannot be loaded or Google's assessment call fails or returns an unusable response |
 | `bypassOrigins` | string[] | Canonical origins that skip the reCAPTCHA gate |
 | `bypassDeliverySites` | string[] | Delivery site slugs that skip the reCAPTCHA gate |
+
+Superusers skip reCAPTCHA checks. Admins, service tokens, and the legacy site key skip checks only for the request's organization and site; credentials issued for another site do not bypass the gate. Requests whose `Origin` matches either bypass setting also skip checks.
 
 `bypassOrigins` uses the same canonical-origin format as `allowedOrigins`.
 
@@ -225,7 +227,7 @@ Both `emails.otp` and `emails.transactional` support:
 ```json
 {
   "friendlyId": {
-    "characters": "digits",
+    "characters": "numeric",
     "length": 8,
     "prefix": "ord"
   }
@@ -265,7 +267,7 @@ The per-line cap applies only to discounts whose source is a coupon. If a coupon
 
 ## Geographic overrides
 
-Use `geoOverrides` to replace selected configuration values for requests associated with a specific country. Each entry requires a lowercase ISO 3166-1 alpha-2 `country` code. When a request country matches, the entry is deep-merged over the top-level configuration; without a match, the top-level values remain in effect.
+Use `geoOverrides` to replace selected configuration values for requests associated with a specific country. Order confirmation emails are an exception: they use the base branding and transactional sender settings, ignoring country overrides. Each entry requires a lowercase ISO 3166-1 alpha-2 `country` code. When a request country matches, the entry is deep-merged over the top-level configuration; without a match, the top-level values remain in effect.
 
 ```json
 {
@@ -319,7 +321,7 @@ Only boolean values are accepted. Experimental flags should be used only when di
 
 ## Validation rules
 
-The configuration schema rejects unknown fields at every level. This means older flat keys such as `authEnabled`, `otpEmailSender`, or `transactionalEmails` are not accepted. Use the nested objects documented above.
+The configuration schema rejects unknown fields at every level except within `experimentalFlags`, which accepts any flag name as long as its value is boolean. This means older flat keys such as `authEnabled`, `otpEmailSender`, or `transactionalEmails` are not accepted. Use the nested objects documented above.
 
 If a configuration update fails validation, the API returns `400` with field-level validation errors.
 

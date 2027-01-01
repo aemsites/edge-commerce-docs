@@ -2,11 +2,11 @@
 editorial:
   audience: "Developers and site administrators enabling reCAPTCHA protection"
   type: "how-to"
-  goal: "Write the reCAPTCHA Enterprise secret, enable enforcement in site configuration, and confirm that protected unauthenticated endpoints require a valid token"
+  goal: "Write the reCAPTCHA Enterprise secret, enable enforcement in site configuration, and confirm that protected requests from guests and signed-in shoppers require a valid token"
   prerequisites: "An admin session that can write secrets and update site configuration, a Google Cloud project with a reCAPTCHA Enterprise score-based key and a restricted API key, and a storefront that can obtain a token"
   success: "The secrets write returns 204, recaptcha.enabled is true, and an order preview or login request without a valid token is rejected while the same request with a valid token is accepted"
 title: "reCAPTCHA verification"
-description: "Configuration schema for reCAPTCHA Enterprise abuse protection on unauthenticated endpoints."
+description: "Configuration schema for reCAPTCHA Enterprise abuse protection for guests and signed-in shoppers."
 tags: "site configuration, secrets, protected endpoints, allowed origins"
 daPath: "/checkout/recaptcha"
 status: new
@@ -14,14 +14,14 @@ managed: true
 sourceFormat: markdown
 sources:
   helix-commerce-api:
-    version: "v2.52.2"
-    lastReviewedCommit: "f8030ce"
-    lastContentCommit: "f8030ce"
+    version: "v2.91.11"
+    lastReviewedCommit: "21053bc"
+    lastContentCommit: "21053bc"
 ---
 
 # reCAPTCHA verification
 
-reCAPTCHA Enterprise protects the API's unauthenticated write endpoints from automated abuse. When configured, the API verifies a reCAPTCHA token on each protected request (order creation, order preview, and login) and rejects requests that fail the assessment. This helps block automated abuse before payment is initiated.
+reCAPTCHA Enterprise protects write requests from guests and signed-in shoppers against automated abuse. When configured, the API verifies a reCAPTCHA token on each protected request (order creation, order preview, and login) and rejects requests that fail the assessment. This helps block automated abuse before payment is initiated.
 
 Unlike the payment, fraud, tax, and identity providers, reCAPTCHA is not tied to a single checkout step and is configured site-wide; it does not use country or locale scoping.
 
@@ -65,13 +65,17 @@ Of the three, only `apiKey` is a true secret. `projectId` and `siteKey` are publ
 
 ## Protected endpoints
 
-When `recaptcha.enabled` is set in site configuration and `recaptcha.json` is present, verification is enforced on unauthenticated write endpoints:
+When `recaptcha.enabled` is `true`, guests and signed-in shoppers must send `X-Recaptcha-Token` to these endpoints. Supplied tokens are validated unless the reCAPTCHA secret is missing or cannot be loaded, or Google's assessment call fails or returns an unusable response; in those cases, requests proceed without token validation:
 
 - [Order creation](/orders/lifecycle#create-the-order)
 - [Order preview](/orders/lifecycle#preview-the-selected-order)
 - [Login](/authentication/overview)
 
-The storefront obtains a reCAPTCHA token from the embedded `siteKey` and includes it with these requests; the API exchanges it for an assessment using the `apiKey`.
+Superusers skip the check. Admins, service tokens, and the legacy site key skip it only for the request's organization and site; credentials issued for another site do not bypass reCAPTCHA. Requests whose `Origin` matches `recaptcha.bypassOrigins` or `recaptcha.bypassDeliverySites` also skip the check.
+
+The storefront obtains a fresh reCAPTCHA token from the embedded `siteKey` for each operation and sends it in `X-Recaptcha-Token`, even when the shopper is signed in. Use action `orders_create` for order creation, `orders_preview` for preview, and `auth_login` for login. The API exchanges the token for an assessment using the `apiKey`.
+
+Verify enforcement with a guest or signed-in shopper request that does not match an origin bypass: omitting the token returns HTTP 403 with code `ADOBE_COMMERCE_RECAPTCHA_FAILED` and `details.reason: "token_required"`. Rejected assessments use `invalid` (including expired or already-used tokens), `action_mismatch`, `low_score`, or `hostname_mismatch`. Obtain a new token for the correct operation before retrying; check the configured storefront origins for hostname failures.
 
 ## Next steps
 

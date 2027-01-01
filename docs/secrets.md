@@ -13,9 +13,9 @@ managed: true
 sourceFormat: markdown
 sources:
   helix-commerce-api:
-    version: "v2.52.2"
-    lastReviewedCommit: "f8030ce"
-    lastContentCommit: "f8030ce"
+    version: "v2.91.11"
+    lastReviewedCommit: "21053bc"
+    lastContentCommit: "21053bc"
 ---
 
 # Secrets store
@@ -61,8 +61,8 @@ Each write request runs through a strict sequence before anything is stored:
 1. **Request body size**: requests that declare a body larger than 10 MiB are rejected with `413`.
 2. **Authentication**: the request must carry a valid admin token.
 3. **Permission**: the token must have the `secrets:write` permission.
-4. **Service-token block**: service tokens are rejected with `403`, even with the permission.
-5. **Org/site scope**: the token must be scoped to the same organization and site as the path.
+4. **Org/site scope**: the token must be scoped to the same organization and site as the path.
+5. **Service-token block**: service tokens are rejected with `403`, even with the permission.
 6. **Path validation**: the path must end with `.json`, must not contain `..`, and must match the secrets-path pattern.
 7. **Schema lookup**: the filename (without `.json`) must be a known provider schema; otherwise the request is rejected with `404`.
 8. **Payload validation**: the body is validated against the matching schema. Unknown fields are rejected, and every URL field must use HTTPS.
@@ -74,7 +74,8 @@ Each write request runs through a strict sequence before anything is stored:
 |--------|---------|
 | `204` | Secret stored (encrypted). No content returned |
 | `400` | Invalid secrets path, or the body failed schema validation |
-| `403` | The caller is a service token (secret writes are forbidden for service tokens) |
+| `401` | The caller is not authenticated |
+| `403` | The caller lacks `secrets:write`, has the wrong organization or site scope, or is a service token (secret writes are forbidden for service tokens) |
 | `404` | The filename is not a known secret store |
 | `413` | Request body is larger than 10 MiB |
 | `500` | Storage error while writing the secret |
@@ -89,11 +90,11 @@ A site can store one global secret per provider, or override it for specific cou
 | `/us/payments-chase.json` | Country-wide (US) |
 | `/us/en-US/payments-chase.json` | Locale-specific (US / en-US) |
 
-The country segment is a lowercase ISO 3166-1 alpha-2 code (`us`, `ca`, `de`). The locale segment is a BCP-47 language tag (`en-US`, `fr-CA`).
+The country segment is a lowercase ISO 3166-1 alpha-2 code (`us`, `ca`, `de`). The locale segment accepts only a canonical BCP-47 subset: a two- or three-letter lowercase language, an optional title-case four-letter script, and an optional two-letter uppercase or three-digit region (`en-US`, `fr-CA`). Variants and extensions are not accepted.
 
 ### How a secret is resolved at runtime
 
-When a checkout flow needs a provider's credentials, the API resolves the secret using three-tier fallback based on the order's country and locale. It checks each candidate path in order and uses the **first one that exists**; there is no merging across tiers, so whichever file is matched must be complete on its own.
+For checkout providers that use country and locale scoping, the API resolves the secret using three-tier fallback based on the order's country and locale. ID.me is an exception: its callback reads only `/identity-idme.json`, ignores country and locale overrides, and fails if the global secret is absent. It checks each candidate path in order and uses the **first one that exists**; there is no merging across tiers, so whichever file is matched must be complete on its own.
 
 For an order with country `us` and locale `en-US`, the API looks for `payments-chase` in this order:
 
@@ -126,7 +127,7 @@ Each provider page documents that provider's full schema, every field, and any p
 
 ### reCAPTCHA
 
-The `recaptcha.json` secret provides the Google project and API key values used for reCAPTCHA verification on unauthenticated write endpoints, such as order creation, order preview, and login. Enforcement is enabled in [site configuration](/configuration/site#recaptcha-settings) with `recaptcha.enabled`. Unlike the providers above, the secret is configured site-wide and does not use country or locale scoping. See the [reCAPTCHA page](/checkout/recaptcha) for the full schema and protected endpoints.
+The `recaptcha.json` secret provides the Google project and API key values used for reCAPTCHA verification on protected write requests from guests and signed-in shoppers: order creation, order preview, and login. Enforcement is enabled in [site configuration](/configuration/site#recaptcha-settings) with `recaptcha.enabled`. Unlike the providers above, the secret is configured site-wide and does not use country or locale scoping. See the [reCAPTCHA page](/checkout/recaptcha) for the full schema and protected endpoints.
 
 ## Next steps
 
