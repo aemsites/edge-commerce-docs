@@ -10,7 +10,8 @@ const MANIFEST_PATH = path.join(ROOT, '.da', 'manifest.json');
 
 // Load a local .env (and .env.local) if present so local pushes can pick up
 // HLX_ADMIN_API_KEY without exporting it in the shell. Both files are
-// gitignored; existing shell env vars take precedence.
+// gitignored; existing shell env vars take precedence. Keep the key in
+// .env.local: the AEM CLI refuses to start when .env has an HLX_ variable.
 function loadLocalEnv() {
   for (const envFile of ['.env', '.env.local']) {
     try {
@@ -36,7 +37,7 @@ function resolveToken() {
   const key = process.env.HLX_ADMIN_API_KEY;
   if (!key) {
     throw new Error('Set HLX_ADMIN_API_KEY (a Helix admin API key with the publish role). '
-      + 'Add it to a local .env or your CI secrets.');
+      + 'Add it to a local .env.local or your CI secrets.');
   }
   return key;
 }
